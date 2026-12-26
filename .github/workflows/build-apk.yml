@@ -76,6 +76,13 @@ jobs:
           import android.os.Bundle
           import android.webkit.WebView
           import android.webkit.WebViewClient
+          import android.webkit.JavascriptInterface
+          import android.content.ContentValues
+          import android.content.Intent
+          import android.os.Build
+          import android.provider.MediaStore
+          import android.widget.Toast
+          import android.util.Base64
           class MainActivity : Activity() {
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
@@ -83,8 +90,36 @@ jobs:
                   web.settings.javaScriptEnabled = true
                   web.settings.domStorageEnabled = true
                   web.webViewClient = WebViewClient()
+                  web.addJavascriptInterface(InvoiceShareBridge(), "AndroidShareBridge")
                   setContentView(web)
                   web.loadUrl("file:///android_asset/index.html")
+              }
+              inner class InvoiceShareBridge {
+                  @JavascriptInterface
+                  fun shareJpg(base64: String, fileName: String) {
+                      try {
+                          val bytes = Base64.decode(base64, Base64.DEFAULT)
+                          val values = ContentValues().apply {
+                              put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                              put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                  put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Alsaree")
+                              }
+                          }
+                          val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                              ?: throw IllegalStateException("تعذر إنشاء ملف الصورة")
+                          contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                              ?: throw IllegalStateException("تعذر حفظ الصورة")
+                          val send = Intent(Intent.ACTION_SEND).apply {
+                              type = "image/jpeg"
+                              putExtra(Intent.EXTRA_STREAM, uri)
+                              addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                          }
+                          startActivity(Intent.createChooser(send, "مشاركة فاتورة العميل"))
+                      } catch (e: Exception) {
+                          Toast.makeText(this@MainActivity, "تعذر مشاركة الفاتورة: " + e.message, Toast.LENGTH_LONG).show()
+                      }
+                  }
               }
           }
           EOF
