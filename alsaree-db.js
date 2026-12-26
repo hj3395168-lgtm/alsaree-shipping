@@ -1,0 +1,7 @@
+(function(){
+const NAME='AlsareeShippingDB',VERSION=1,STORES=['customers','weeks','operations','catalog','settings'];
+function open(){return new Promise((resolve,reject)=>{const r=indexedDB.open(NAME,VERSION);r.onupgradeneeded=()=>{const d=r.result;STORES.forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'});});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+async function load(){const d=await open();try{const tx=d.transaction(STORES,'readonly');const data=await Promise.all(STORES.map(n=>new Promise((resolve,reject)=>{const r=tx.objectStore(n).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);})));return {customers:data[0],weeks:data[1],operations:data[2],catalog:data[3],settings:data[4][0]?.value||{}};}finally{d.close();}}
+async function save(state){const d=await open();try{const tx=d.transaction(STORES,'readwrite');STORES.forEach(n=>tx.objectStore(n).clear());['customers','weeks','operations','catalog'].forEach(n=>(state[n]||[]).forEach((v,i)=>tx.objectStore(n).put(Object.assign({id:v.id??(n+'-'+i)},v))));tx.objectStore('settings').put({id:'main',value:state.settings||{}});await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}finally{d.close();}}
+window.AlsareeDB={load,save,name:NAME,version:VERSION};
+})();
