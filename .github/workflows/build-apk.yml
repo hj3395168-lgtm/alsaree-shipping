@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'index.html'
+      - 'alsaree-db.js'
       - '.github/workflows/build-apk.yml'
 permissions:
   contents: read
@@ -23,6 +24,7 @@ jobs:
         run: |
           mkdir -p android/app/src/main/assets android/app/src/main/java/com/alsaree/shipping
           cp index.html android/app/src/main/assets/index.html
+          cp alsaree-db.js android/app/src/main/assets/alsaree-db.js
           cat > android/settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
