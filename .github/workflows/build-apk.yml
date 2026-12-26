@@ -20,11 +20,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Generate Android project from updated interface
+      - name: Bundle Excel reader for offline use
         run: |
+          npm install --prefix /tmp/alsaree-deps xlsx@0.18.5
           mkdir -p android/app/src/main/assets android/app/src/main/java/com/alsaree/shipping
           cp index.html android/app/src/main/assets/index.html
           cp alsaree-db.js android/app/src/main/assets/alsaree-db.js
+          cp /tmp/alsaree-deps/node_modules/xlsx/dist/xlsx.full.min.js android/app/src/main/assets/xlsx.full.min.js
+      - name: Generate Android project
+        run: |
           cat > android/settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
@@ -49,23 +53,22 @@ jobs:
                   applicationId 'com.alsaree.shipping'
                   minSdk 23
                   targetSdk 35
-                  versionCode 3
-                  versionName '2.1.0'
+                  versionCode 4
+                  versionName '2.2.0'
               }
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
                   targetCompatibility JavaVersion.VERSION_17
               }
-              kotlinOptions {
-                  jvmTarget = '17'
-              }
+              kotlinOptions { jvmTarget = '17' }
           }
           EOF
           cat > android/app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET"/>
-            <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="السريع للشحن">
-              <activity android:name=".MainActivity" android:exported="true">
+            <application android:theme="@android:style/Theme.Material.Light.NoActionBar"
+              android:label="السريع للشحن" android:allowBackup="true">
+              <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true">
                 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
               </activity>
             </application>
@@ -73,28 +76,84 @@ jobs:
           EOF
           cat > android/app/src/main/java/com/alsaree/shipping/MainActivity.kt <<'EOF'
           package com.alsaree.shipping
+
           import android.app.Activity
           import android.os.Bundle
-          import android.webkit.WebView
-          import android.webkit.WebViewClient
-          import android.webkit.JavascriptInterface
+          import android.webkit.*
+          import android.net.Uri
           import android.content.ContentValues
           import android.content.Intent
           import android.os.Build
           import android.provider.MediaStore
           import android.widget.Toast
           import android.util.Base64
+
           class MainActivity : Activity() {
+              private var fileCallback: ValueCallback<Array<Uri>>? = null
+              private val fileRequest = 701
+              private lateinit var web: WebView
+
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-                  val web = WebView(this)
+                  web = WebView(this)
                   web.settings.javaScriptEnabled = true
                   web.settings.domStorageEnabled = true
+                  web.settings.databaseEnabled = true
+                  web.settings.allowFileAccess = true
+                  web.settings.allowContentAccess = true
+                  web.overScrollMode = WebView.OVER_SCROLL_NEVER
                   web.webViewClient = WebViewClient()
+                  web.webChromeClient = object : WebChromeClient() {
+                      override fun onShowFileChooser(
+                          view: WebView,
+                          callback: ValueCallback<Array<Uri>>,
+                          params: FileChooserParams
+                      ): Boolean {
+                          fileCallback?.onReceiveValue(null)
+                          fileCallback = callback
+                          val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                              addCategory(Intent.CATEGORY_OPENABLE)
+                              type = "*/*"
+                              putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
+                                  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                  "application/vnd.ms-excel", "text/csv", "text/comma-separated-values"
+                              ))
+                          }
+                          return try {
+                              startActivityForResult(intent, fileRequest)
+                              true
+                          } catch (e: Exception) {
+                              fileCallback = null
+                              callback.onReceiveValue(null)
+                              Toast.makeText(this@MainActivity, "تعذر فتح مدير الملفات", Toast.LENGTH_LONG).show()
+                              false
+                          }
+                      }
+                  }
                   web.addJavascriptInterface(InvoiceShareBridge(), "AndroidShareBridge")
                   setContentView(web)
-                  web.loadUrl("file:///android_asset/index.html")
+                  if (savedInstanceState == null) web.loadUrl("file:///android_asset/index.html")
+                  else web.restoreState(savedInstanceState)
               }
+
+              override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+                  super.onActivityResult(requestCode, resultCode, data)
+                  if (requestCode == fileRequest) {
+                      val result = if (resultCode == RESULT_OK && data?.data != null) arrayOf(data.data!!) else null
+                      fileCallback?.onReceiveValue(result)
+                      fileCallback = null
+                  }
+              }
+
+              override fun onSaveInstanceState(outState: Bundle) {
+                  web.saveState(outState)
+                  super.onSaveInstanceState(outState)
+              }
+
+              override fun onBackPressed() {
+                  if (web.canGoBack()) web.goBack() else super.onBackPressed()
+              }
+
               inner class InvoiceShareBridge {
                   @JavascriptInterface
                   fun shareJpg(base64: String, fileName: String) {
@@ -103,9 +162,8 @@ jobs:
                           val values = ContentValues().apply {
                               put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
                               put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-                              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                                   put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Alsaree")
-                              }
                           }
                           val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
                               ?: throw IllegalStateException("تعذر إنشاء ملف الصورة")
@@ -129,7 +187,7 @@ jobs:
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: alsaree-shipping-updated-v2-apk
+          name: alsaree-shipping-android-13-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -138,7 +196,7 @@ jobs:
         with:
           tag_name: latest-apk
           name: Alsaree Shipping - Latest APK
-          body: Automated latest test APK build for the Alsaree Shipping app.
+          body: Test APK built for Android 13 with native Excel file selection and offline Excel parsing.
           files: android/app/build/outputs/apk/debug/app-debug.apk
           overwrite_files: true
           make_latest: true
