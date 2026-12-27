@@ -303,6 +303,10 @@ function normalizeCustomerName(v){return String(v??'').trim().toLowerCase().repl
 function parsePreviousBalances(aoa){const out=[];for(let i=2;i<aoa.length;i++){const r=aoa[i]||[],name=cell(r[7]),raw=cell(r[5]);if(!name||normalizeCustomerName(name)==='حساب سابق'||!/[ء-يA-Za-z]/.test(name)||raw==='')continue;out.push({name,balance:parseMoney(raw),row:i+1})}return out}
 function previewRows(rows,fileName,balances=[],customers=[],catalog=[]){
  pendingImport={rows,fileName,balances,customers,catalog};
+ const weekRange=deriveWeekRangeFromOperations(rows);
+ if($('ws'))$('ws').value=weekRange.start;
+ if($('we'))$('we').value=weekRange.end;
+ if(!weekRange.start)alert('لم أتمكن من قراءة تاريخ صحيح من العمود L في الصفحة الخامسة.');
  const done=rows.filter(x=>/منفذ|completed|success/i.test(x.status)).length;
  const linked=rows.filter(x=>db.customers.some(c=>customerPhones(c).includes(x.phone))||customers.some(c=>customerPhones(c).includes(x.phone))).length;
  const matchedBalances=balances.filter(x=>db.customers.some(c=>normalizeCustomerName(c.name)===normalizeCustomerName(x.name))||customers.some(c=>normalizeCustomerName(c.name)===normalizeCustomerName(x.name))).length;
@@ -381,6 +385,18 @@ function shareCustomerById(id){const c=db.customers.find(x=>String(x.id)===Strin
 function wa(){if(!selected){alert('اختر عميلاً أولاً');return}const p=customerPhones(selected)[0];if(!p){alert('لا يوجد رقم واتساب مسجل');return}location.href='https://wa.me/'+p+'?text='+encodeURIComponent('مرحباً '+selected.name+'، هذا كشف حسابكم من السريع للشحن.')}
 
 
+/* Weekly dates are derived only from operation dates in Sheet 5 columns L:P. */
+function normalizeOperationDate(value){
+ const raw=normDigits(value).trim(); if(!raw)return '';
+ if(/^\\d+(\\.\\d+)?$/.test(raw)){const serial=Number(raw);if(serial>20000&&serial<80000){const d=new Date(Date.UTC(1899,11,30)+Math.round(serial*86400000));return d.toISOString().slice(0,10);}}
+ let m=raw.match(/^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})/);
+ if(m){const y=+m[1],mo=+m[2],d=+m[3],dt=new Date(Date.UTC(y,mo-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d?dt.toISOString().slice(0,10):'';}
+ m=raw.match(/^(\\d{1,2})[/.\\-](\\d{1,2})[/.\\-](\\d{4})/);
+ if(m){const a=+m[1],b=+m[2],y=+m[3],d=a>12?a:b,mo=a>12?b:a,dt=new Date(Date.UTC(y,mo-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d?dt.toISOString().slice(0,10):'';}
+ const parsed=new Date(raw);return Number.isNaN(parsed.getTime())?'':parsed.toISOString().slice(0,10);
+}
+function deriveWeekRangeFromOperations(rows){const dates=(rows||[]).map(x=>normalizeOperationDate(x.date)).filter(Boolean).sort();return dates.length?{start:dates[0],end:dates[dates.length-1],count:dates.length}:{start:'',end:'',count:0};}
+
 /* FINAL IMPORT OVERRIDE: operations are read ONLY from worksheet 5, columns L:P.
    Previous balances are read from worksheet 5 columns F (balance) and H (customer name). */
 function rowsFromAoA(aoa){
@@ -425,8 +441,10 @@ function previewPasted(){
 }
 async function confirmImport(){
  if(!pendingImport)return;
- const start=$('ws').value,end=$('we').value;
- if(!start||!end||end<start){alert('حدد بداية الأسبوع ونهايته بصورة صحيحة');return}
+ const weekRange=deriveWeekRangeFromOperations(pendingImport.rows);
+ const start=weekRange.start,end=weekRange.end;
+ if(!start||!end){alert('تعذر استخراج بداية الأسبوع ونهايته من تواريخ العمود L في الصفحة الخامسة (L:P). لم يتم حفظ السجل.');return}
+ $('ws').value=start;$('we').value=end;
  let addedCustomers=0,updatedCustomers=0,pricesAdded=0,balancesUpdated=0,balancesUnmatched=0;
  for(const x of (pendingImport.customers||[])){
   let c=db.customers.find(c=>(x.phone&&customerPhones(c).includes(x.phone))||normalizeCustomerName(c.name)===normalizeCustomerName(x.name));
