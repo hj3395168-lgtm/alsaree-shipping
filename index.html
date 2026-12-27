@@ -380,5 +380,93 @@ function renderBulk(){const r=$('bulkRegion').value.trim(),st=$('bulkStreet').va
 function shareCustomerById(id){const c=db.customers.find(x=>String(x.id)===String(id));if(!c)return;selected=c;refresh();$('pick').value=c.id;choose(c.id);shareJpg()}
 function wa(){if(!selected){alert('اختر عميلاً أولاً');return}const p=customerPhones(selected)[0];if(!p){alert('لا يوجد رقم واتساب مسجل');return}location.href='https://wa.me/'+p+'?text='+encodeURIComponent('مرحباً '+selected.name+'، هذا كشف حسابكم من السريع للشحن.')}
 
+
+/* FINAL IMPORT OVERRIDE: operations are read ONLY from worksheet 5, columns L:P.
+   Previous balances are read from worksheet 5 columns F (balance) and H (customer name). */
+function rowsFromAoA(aoa){
+ const rows=[];
+ for(let i=1;i<aoa.length;i++){
+  const r=aoa[i]||[];
+  const compact=r.length<=5,base=compact?0:11;
+  const item={row:i+1,date:cell(r[base]),packageName:cell(r[base+1]),amount:parseMoney(r[base+2]),phone:phoneValue(r[base+3]),status:cell(r[base+4])};
+  if(item.date||item.packageName||item.phone||item.amount)rows.push(item);
+ }
+ return rows;
+}
+async function importReport(inp){
+ const f=inp.files&&inp.files[0];if(!f)return;
+ $('fileStatus').textContent='جارٍ قراءة الورقة الخامسة من ملف Excel...';
+ try{
+  if(/\\.csv$/i.test(f.name)){
+   const txt=await f.text(),aoa=txt.split(/\\r?\\n/).map(line=>line.split('\\t').length>1?line.split('\\t'):line.split(','));
+   const rows=rowsFromAoA(aoa);
+   if(!rows.length)throw new Error('لم نعثر على عمليات. لملف CSV يجب أن تكون البيانات من L إلى P أو خمسة أعمدة منسوخة من L:P.');
+   previewRows(rows,f.name+' · بيانات L:P',parsePreviousBalances(aoa));
+  }else{
+   if(!await loadXlsx())throw new Error('تعذر تحميل قارئ Excel. اتصل بالإنترنت أول مرة أو الصق البيانات من الورقة الخامسة.');
+   const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});
+   if(wb.SheetNames.length<5)throw new Error('الملف لا يحتوي على الصفحة الخامسة المطلوبة.');
+   const sheet=n=>XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[n-1]],{header:1,raw:false,defval:''});
+   const sheet5=sheet(5),rows=rowsFromAoA(sheet5),balances=parsePreviousBalances(sheet5);
+   if(!rows.length)throw new Error('لم نعثر على عمليات في الصفحة الخامسة، الأعمدة L:P. لم تتم قراءة أي صفحة أخرى كبديل.');
+   const customers=wb.SheetNames.length>=2?parseCustomerSheet(sheet(2)):[];
+   const catalog=wb.SheetNames.length>=3?parsePriceSheet(sheet(3)):[];
+   previewRows(rows,f.name+' · الصفحة الخامسة L:P',balances,customers,catalog);
+  }
+  $('fileStatus').textContent='تمت قراءة الصفحة الخامسة L:P فقط للعمليات، وF:H للأرصدة السابقة. راجع المعاينة قبل الاعتماد.';
+ }catch(e){$('fileStatus').textContent='تعذر الاستيراد: '+e.message;alert(e.message)}
+}
+function previewPasted(){
+ const txt=$('pasteOps').value.trim();if(!txt){alert('الصق بيانات الصفحة الخامسة أولاً');return}
+ const aoa=txt.split(/\\r?\\n/).map(line=>line.split('\\t'));
+ const rows=rowsFromAoA(aoa);
+ if(!rows.length){alert('لم يتم العثور على بيانات. انسخ الأعمدة L:P من الصفحة الخامسة مع صف العناوين.');return}
+ previewRows(rows,'بيانات ملصقة من الصفحة الخامسة L:P');
+}
+async function confirmImport(){
+ if(!pendingImport)return;
+ const start=$('ws').value,end=$('we').value;
+ if(!start||!end||end<start){alert('حدد بداية الأسبوع ونهايته بصورة صحيحة');return}
+ let addedCustomers=0,updatedCustomers=0,pricesAdded=0,balancesUpdated=0,balancesUnmatched=0;
+ for(const x of (pendingImport.customers||[])){
+  let c=db.customers.find(c=>(x.phone&&customerPhones(c).includes(x.phone))||normalizeCustomerName(c.name)===normalizeCustomerName(x.name));
+  if(c){
+   c.name=x.name;if(x.phone)c.phone=x.phone;
+   const oldPhones=customerPhones(c),incoming=[x.phone,...String(x.extra||'').split(/[,،;\\s]+/)].map(phoneValue).filter(Boolean);
+   c.extra=[...new Set([...oldPhones.filter(p=>p!==c.phone),...incoming.filter(p=>p!==c.phone)])].join(',');
+   if(x.code)c.code=x.code;if(x.color)c.color=x.color;if(x.kind)c.kind=x.kind;if(x.region)c.region=x.region;if(x.street)c.street=x.street;if(x.mall)c.mall=x.mall;
+   updatedCustomers++;
+  }else{
+   db.customers.push({id:'cust-'+Date.now()+'-'+addedCustomers,code:x.code||db.customers.length+1,color:x.color||x.code||'',kind:x.kind||'1',region:x.region||'',street:x.street||'',name:x.name,mall:x.mall||'',phone:x.phone||'',extra:x.extra||'',previous:0,paid:0});addedCustomers++;
+  }
+ }
+ for(const p of (pendingImport.catalog||[])){
+  const old=db.catalog.find(x=>String(x.kind)===String(p.kind)&&[x.name,...(x.aliases||[])].some(a=>(p.aliases||[]).some(b=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase())));
+  if(old){old.aliases=[...new Set([...(old.aliases||[]),...(p.aliases||[])])];if(p.salePrice!==null)old.salePrice=p.salePrice;if(p.costPrice!==null)old.costPrice=p.costPrice;}
+  else{db.catalog.push({...p,id:'price-'+Date.now()+'-'+pricesAdded});pricesAdded++}
+ }
+ const weekId='week-'+Date.now();
+ db.weeks.push({id:weekId,name:'الأسبوع '+(db.weeks.length+1),start,end,file:pendingImport.fileName,createdAt:new Date().toISOString(),status:'معتمد',operationCount:pendingImport.rows.length});
+ const existing=new Set(db.operations.map(o=>[o.date,o.packageName,o.phone,o.status].join('|')));
+ let added=0,duplicates=0;
+ for(const b of (pendingImport.balances||[])){
+  const c=db.customers.find(c=>normalizeCustomerName(c.name)===normalizeCustomerName(b.name));
+  if(c){c.previous=b.balance;balancesUpdated++}else balancesUnmatched++;
+ }
+ for(const x of pendingImport.rows){
+  const key=[x.date,x.packageName,x.phone,x.status].join('|');
+  if(existing.has(key)){duplicates++;continue}
+  const customer=db.customers.find(c=>customerPhones(c).includes(x.phone));
+  const kind=customer?customer.kind:'1';
+  const sale=lookupSalePrice(x.packageName,kind),cost=lookupCostPrice(x.packageName,kind);
+  db.operations.push({id:'op-'+Date.now()+'-'+added,weekId,date:x.date,packageName:x.packageName,amount:x.amount,cost,salePrice:sale!==null?sale:x.amount,phone:x.phone,status:x.status,customerId:customer?customer.id:null,customerName:customer?customer.name:'',executed:/منفذ|completed|success/i.test(x.status)});
+  existing.add(key);added++;
+ }
+ await save();pendingImport=null;$('importPreview').classList.add('hidden');$('fileStatus').textContent='تم اعتماد بيانات الصفحة الخامسة وحفظ سجل الأسبوع.';
+ renderWeeks();refresh();renderCustomers();renderPriceList();if(selected)choose(selected.id);
+ alert('اكتمل الدمج: عملاء جدد '+addedCustomers+'، عملاء محدثون '+updatedCustomers+'، أسعار جديدة '+pricesAdded+'، عمليات '+added+'، مكررة '+duplicates+'، أرصدة سابقة مطابقة '+balancesUpdated+'، غير مطابقة '+balancesUnmatched+'.');
+}
+function cancelImport(){pendingImport=null;$('importPreview').classList.add('hidden')}
+
 $('from').addEventListener('change',()=>{if(selected)choose(selected.id)});$('to').addEventListener('change',()=>{if(selected)choose(selected.id)});loadAppData().then(()=>{applyDisplaySettings();refresh();renderWeeks();renderCustomers();renderPriceList();if(!db.settings.onboardingDone){$('welcomeGate').style.display='block';}if(db.settings.pin&&!sessionStorage.getItem('alsaree-pin-ok')){const v=prompt('أدخل الرقم السري لفتح السريع للشحن');if(v!==db.settings.pin){document.body.innerHTML='<div style="padding:30px;text-align:center;font-family:Arial">التطبيق مقفل. أعد فتحه وأدخل الرقم السري الصحيح.</div>';return}sessionStorage.setItem('alsaree-pin-ok','1')}}).catch(e=>console.error(e));
 </script></body></html>
