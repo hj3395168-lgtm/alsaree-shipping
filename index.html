@@ -397,8 +397,8 @@ async function importReport(inp){
  const f=inp.files&&inp.files[0];if(!f)return;
  $('fileStatus').textContent='جارٍ قراءة الورقة الخامسة من ملف Excel...';
  try{
-  if(/\\.csv$/i.test(f.name)){
-   const txt=await f.text(),aoa=txt.split(/\\r?\\n/).map(line=>line.split('\\t').length>1?line.split('\\t'):line.split(','));
+  if(/\.csv$/i.test(f.name)){
+   const txt=await f.text(),aoa=txt.split(/\r?\n/).map(line=>line.split('\t').length>1?line.split('\t'):line.split(','));
    const rows=rowsFromAoA(aoa);
    if(!rows.length)throw new Error('لم نعثر على عمليات. لملف CSV يجب أن تكون البيانات من L إلى P أو خمسة أعمدة منسوخة من L:P.');
    previewRows(rows,f.name+' · بيانات L:P',parsePreviousBalances(aoa));
@@ -418,7 +418,7 @@ async function importReport(inp){
 }
 function previewPasted(){
  const txt=$('pasteOps').value.trim();if(!txt){alert('الصق بيانات الصفحة الخامسة أولاً');return}
- const aoa=txt.split(/\\r?\\n/).map(line=>line.split('\\t'));
+ const aoa=txt.split(/\r?\n/).map(line=>line.split('\t'));
  const rows=rowsFromAoA(aoa);
  if(!rows.length){alert('لم يتم العثور على بيانات. انسخ الأعمدة L:P من الصفحة الخامسة مع صف العناوين.');return}
  previewRows(rows,'بيانات ملصقة من الصفحة الخامسة L:P');
@@ -432,7 +432,7 @@ async function confirmImport(){
   let c=db.customers.find(c=>(x.phone&&customerPhones(c).includes(x.phone))||normalizeCustomerName(c.name)===normalizeCustomerName(x.name));
   if(c){
    c.name=x.name;if(x.phone)c.phone=x.phone;
-   const oldPhones=customerPhones(c),incoming=[x.phone,...String(x.extra||'').split(/[,،;\\s]+/)].map(phoneValue).filter(Boolean);
+   const oldPhones=customerPhones(c),incoming=[x.phone,...String(x.extra||'').split(/[,،;\s]+/)].map(phoneValue).filter(Boolean);
    c.extra=[...new Set([...oldPhones.filter(p=>p!==c.phone),...incoming.filter(p=>p!==c.phone)])].join(',');
    if(x.code)c.code=x.code;if(x.color)c.color=x.color;if(x.kind)c.kind=x.kind;if(x.region)c.region=x.region;if(x.street)c.street=x.street;if(x.mall)c.mall=x.mall;
    updatedCustomers++;
