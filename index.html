@@ -166,7 +166,7 @@ function parseCustomerSheet(aoa){
    const name=cell(aoa[4]?.[c]),phone=phoneValue(aoa[6]?.[c]);
    if(!name||!/[ء-يA-Za-z]/.test(name))continue;
    const extras=[];
-   for(let r=7;r<Math.min(aoa.length,40);r++){const p=phoneValue(aoa[r]?.[c]);if(p.length>=7&&p.length<=15&&p!==phone&&!extras.includes(p))extras.push(p)}
+   for(let r=7;r<aoa.length;r++){const p=phoneValue(aoa[r]?.[c]);if(p.length>=7&&p.length<=15&&p!==phone&&!extras.includes(p))extras.push(p)}
    const rawKind=cell(aoa[0]?.[c]),kind=['1','2','3'].includes(rawKind)?rawKind:'1';
    out.push({name,phone,extra:extras.join(','),code:cell(aoa[3]?.[c]),color:cell(aoa[3]?.[c]),kind,region:'',street:'',mall:''});
   }
