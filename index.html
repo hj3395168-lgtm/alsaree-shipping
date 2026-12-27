@@ -209,7 +209,63 @@ async function confirmCustomerImport(){
 function cancelCustomerImport(){pendingCustomers=null;$('customerImportPreview').classList.add('hidden')}
 
 function escapeHtml(v){return String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-async function shareJpg(){if(!selected){alert('اختر عميلاً أولاً');return}const ops=customerOperations(selected).slice(0,18);const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=1700;const ctx=canvas.getContext('2d');ctx.direction='rtl';ctx.fillStyle='#f5f8fc';ctx.fillRect(0,0,1200,1700);ctx.fillStyle='#173f70';ctx.fillRect(0,0,1200,190);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 54px Arial';ctx.fillText('السريع للشحن',600,78);ctx.font='30px Arial';ctx.fillText('كشف حساب العميل',600,137);ctx.fillStyle='#172b40';ctx.textAlign='right';ctx.font='bold 32px Arial';ctx.fillText('العميل: '+selected.name,1120,255);ctx.font='26px Arial';ctx.fillText('رقم العميل: '+selected.code,1120,310);ctx.fillText('واتساب: '+(customerPhones(selected)[0]||'غير مسجل'),1120,365);ctx.fillText('الفترة: '+($('from').value||'كل الفترات')+' إلى '+($('to').value||'اليوم'),1120,420);let y=485;ctx.fillStyle='#173f70';ctx.fillRect(55,y,1090,55);ctx.fillStyle='#fff';ctx.font='bold 23px Arial';ctx.textAlign='center';ctx.fillText('م',1090,y+36);ctx.fillText('البيان',770,y+36);ctx.fillText('سعر البيع',475,y+36);ctx.fillText('رقم الجوال',235,y+36);ctx.fillText('التاريخ',90,y+36);y+=55;ctx.font='22px Arial';for(let i=0;i<18;i++){ctx.fillStyle=i%2?'#fff':'#eaf2fb';ctx.fillRect(55,y,1090,52);ctx.fillStyle='#203247';let o=ops[i];ctx.textAlign='center';ctx.fillText(String(i+1),1090,y+34);ctx.textAlign='right';ctx.fillText(o?String(o.packageName).slice(0,34):'—',950,y+34,{maxWidth:450});ctx.textAlign='center';ctx.fillText(o&&o.salePrice!=null?fmt(o.salePrice):'—',475,y+34);ctx.fillText(o?o.phone:'—',235,y+34);ctx.font='18px Arial';ctx.fillText(o?String(o.date).slice(0,10):'—',90,y+34);ctx.font='22px Arial';y+=52}let weekly=ops.reduce((s,o)=>s+Number(o.salePrice??o.price??0),0);y+=22;ctx.fillStyle='#eaf2fb';ctx.fillRect(55,y,1090,145);ctx.fillStyle='#173f70';ctx.textAlign='right';ctx.font='bold 26px Arial';ctx.fillText('الرصيد السابق: '+fmt(selected.previous),1100,y+42);ctx.fillText('إجمالي الأسبوع: '+fmt(weekly),1100,y+88);ctx.fillText('المدفوع: '+fmt(selected.paid),1100,y+132);ctx.fillStyle='#16834a';ctx.font='bold 34px Arial';ctx.fillText('المتبقي: '+fmt(Number(selected.previous||0)+weekly-Number(selected.paid||0)),520,y+88);ctx.fillStyle='#64748b';ctx.font='20px Arial';ctx.textAlign='center';ctx.fillText('تم إنشاء هذا الكشف من تطبيق السريع للشحن',600,1645);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));if(!blob){alert('تعذر إنشاء الصورة');return}const file=new File([blob],'كشف-'+selected.name+'.jpg',{type:'image/jpeg'});if(window.AndroidShareBridge&&window.AndroidShareBridge.shareJpg){const reader=new FileReader();reader.onload=()=>window.AndroidShareBridge.shareJpg(String(reader.result).split(',')[1],file.name);reader.readAsDataURL(blob);return}if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'كشف حساب '+selected.name,text:'كشف حساب خاص بالعميل '+selected.name});return}catch(e){if(e.name==='AbortError')return}}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);}let xlsxLoading=null;
+async function shareJpg(){
+ if(!selected){alert('اختر عميلاً أولاً');return}
+ const c=selected,ops=customerOperations(c).slice(0,18);
+ const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=1900;
+ const ctx=canvas.getContext('2d');ctx.direction='rtl';
+ const round=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}};
+ const txt=(value,x,y,size,color='#17384a',weight='normal',align='right')=>{ctx.font=weight+' '+size+'px Tahoma,Arial';ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(String(value??''),x,y)};
+ const money=v=>fmt(Number(v||0));
+ const weekly=ops.reduce((sum,o)=>sum+Number(o.salePrice??o.price??0),0);
+ const previous=Number(c.previous||0),paid=Number(c.paid||0),remaining=previous+weekly-paid;
+ const from=$('from').value||'بداية السجل',to=$('to').value||'حتى الآن';
+ const grad=ctx.createLinearGradient(0,0,1200,360);grad.addColorStop(0,'#0b263e');grad.addColorStop(.58,'#12566a');grad.addColorStop(1,'#16818a');
+ ctx.fillStyle='#f1f6f7';ctx.fillRect(0,0,1200,1900);
+ ctx.fillStyle=grad;ctx.fillRect(0,0,1200,340);
+ ctx.globalAlpha=.12;ctx.beginPath();ctx.arc(1050,40,250,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.beginPath();ctx.arc(100,300,170,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+ txt('السريع للشحن',1080,92,58,'#ffffff','bold');
+ txt('كشف حساب العميل',1080,157,34,'#d9f0ef','bold');
+ txt('بيان مالي خاص بالعميل',1080,214,22,'#e8f5f4');
+ round(55,270,1090,170,24,'#ffffff');
+ txt('اسم العميل',1085,318,22,'#71838b','bold');
+ txt(c.name,1085,370,38,'#123d52','bold');
+ txt('رقم العميل: '+(c.code||'—'),600,320,22,'#617681','bold');
+ txt('واتساب: '+(customerPhones(c).join(' / ')||'غير مسجل'),600,370,21,'#244d5b');
+ txt('الفترة: '+from+'  —  '+to,1080,414,18,'#71838b');
+ const cards=[{label:'الرصيد السابق',value:previous},{label:'إجمالي العمليات',value:weekly},{label:'المسلّم',value:paid},{label:'المتبقي',value:remaining}];
+ const cw=254,gap=18,startX=55;
+ cards.forEach((item,i)=>{const x=startX+i*(cw+gap);round(x,465,cw,142,20,i===3?'#e3f3ec':'#ffffff',i===3?'#b9dfca':'#e0e9eb');txt(item.label,x+cw-18,510,20,'#657a82','bold');txt(money(item.value),x+cw-18,568,31,i===3?'#13764f':'#16485b','bold')});
+ txt('تفاصيل العمليات',1145,668,30,'#123d52','bold');
+ round(55,700,1090,62,14,'#123e55');
+ txt('م',1088,740,21,'#ffffff','bold','center');txt('الخدمة / الباقة',850,740,21,'#ffffff','bold','center');txt('سعر البيع',565,740,21,'#ffffff','bold','center');txt('رقم الهاتف',330,740,21,'#ffffff','bold','center');txt('الوقت',155,740,21,'#ffffff','bold','center');
+ let y=762;
+ for(let i=0;i<18;i++){
+  const o=ops[i],fill=i%2?'#ffffff':'#eaf2f3';round(55,y,1090,49,7,fill);
+  txt(String(i+1),1088,y+32,18,'#49616b','bold','center');
+  txt(o?String(o.packageName||'—').slice(0,34):'—',850,y+32,18,'#203d4a','bold','center');
+  txt(o?money(o.salePrice??o.price):'—',565,y+32,18,'#14566a','bold','center');
+  txt(o?String(o.phone||'—'):'—',330,y+32,17,'#3f5963','normal','center');
+  txt(o?String(o.date||'').slice(11,19)||'—':'—',155,y+32,17,'#607780','normal','center');
+  y+=52;
+ }
+ y+=22;round(55,y,1090,155,22,'#ffffff','#e0e9eb');
+ txt('ملخص الحساب',1080,y+42,24,'#123d52','bold');
+ txt('الرصيد السابق: '+money(previous),1080,y+88,21,'#526b75');
+ txt('إجمالي العمليات: '+money(weekly),650,y+88,21,'#526b75');
+ txt('المسلّم: '+money(paid),1080,y+130,21,'#526b75');
+ txt('المتبقي: '+money(remaining),650,y+130,26,remaining>0?'#13764f':'#14566a','bold');
+ txt('هذا الكشف خاص بالعميل المذكور أعلاه',600,1810,20,'#72858c','bold','center');
+ txt('السريع للشحن  •  شكراً لثقتكم',600,1850,18,'#9aabad','normal','center');
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
+ if(!blob){alert('تعذر إنشاء الصورة');return}
+ const safeName=String(c.name||'عميل').replace(/[\\/:*?"<>|]/g,'-');
+ const file=new File([blob],'كشف-'+safeName+'.jpg',{type:'image/jpeg'});
+ if(window.AndroidShareBridge&&window.AndroidShareBridge.shareJpg){const reader=new FileReader();reader.onload=()=>window.AndroidShareBridge.shareJpg(String(reader.result).split(',')[1],file.name);reader.readAsDataURL(blob);return}
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'كشف حساب '+c.name,text:'كشف حساب خاص بالعميل '+c.name});return}catch(e){if(e.name==='AbortError')return}}
+ const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+let xlsxLoading=null;
 async function loadXlsx(){
  if(window.XLSX)return true;
  if(xlsxLoading)return xlsxLoading;
