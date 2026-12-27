@@ -64,6 +64,49 @@ tr:nth-child(even) td{background:#f7faff}
 @media(min-width:600px){.wrap{padding-top:18px}.head{padding-left:max(18px,calc((100% - 730px)/2));padding-right:max(18px,calc((100% - 730px)/2))}.card{padding:19px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
+
+/* ALSAREE PREMIUM MOBILE REDESIGN */
+:root{--b:#102b49;--blue:#176b87;--bg:#f4f7f8;--green:#16845b;--gold:#d7a84b;--ink:#172b3c}
+body{background:radial-gradient(ellipse at 90% 0,#dcecf0 0,transparent 36%),linear-gradient(180deg,#f0f6f7,#f7f8fa 38%);color:var(--ink);font-family:"Noto Kufi Arabic",Tahoma,Arial,sans-serif}
+.head{position:relative;overflow:hidden;background:linear-gradient(128deg,#0b233b,#124963 56%,#187b88);border-radius:0 0 30px 30px;padding:25px 18px 22px;box-shadow:0 12px 32px #0b35452b}
+.head:after{content:"";position:absolute;width:210px;height:210px;border:1px solid #ffffff20;border-radius:50%;left:-70px;top:-120px;box-shadow:0 0 0 24px #ffffff08,0 0 0 50px #ffffff06;pointer-events:none}
+.brand{font-size:25px;font-weight:900;letter-spacing:.2px}
+.headActions{position:relative;z-index:1;gap:7px}
+.headActions button{border:1px solid #ffffff38;background:#ffffff14;border-radius:13px;padding:10px 12px}
+.stats{gap:9px;margin-top:19px;position:relative;z-index:1}
+.stat{border:1px solid #ffffff35;background:linear-gradient(145deg,#ffffff22,#ffffff0c);border-radius:16px;padding:12px 7px;box-shadow:inset 0 1px #ffffff20}
+.stat b{font-size:21px;color:#fff;margin-top:6px}
+.wrap{max-width:780px;padding:17px 13px 110px}
+.card{border:1px solid #e3ebed;background:#fff;border-radius:21px;padding:17px;margin-bottom:15px;box-shadow:0 7px 24px #173d4b0d}
+.title{font-size:18px;font-weight:900;color:#123b53;margin-bottom:14px}
+#invoice>.card:first-child{background:linear-gradient(135deg,#fff 15%,#eef7f7);border:1px solid #dcebed}
+#custname{font-size:19px;font-weight:900;color:#12465c}
+.field{border:1px solid #d8e4e7;background:#f8fbfb;border-radius:13px;min-height:48px;padding:13px;font-size:16px;color:#19384a}
+.field:focus{border-color:#288b99;box-shadow:0 0 0 3px #288b991c}
+.btn{background:linear-gradient(135deg,#17647c,#218b91);border-radius:13px;min-height:47px;padding:12px 16px;box-shadow:0 5px 12px #15546b1b;font-weight:800}
+.btn.green{background:linear-gradient(135deg,#13754f,#20a16d)}
+.btn.red{background:linear-gradient(135deg,#a83d43,#d05a5a)}
+.btn.light{background:#eaf3f3;color:#155367;border:1px solid #d8e8e8;box-shadow:none}
+.entry{background:linear-gradient(145deg,#fff,#f8fbfb);border:1px solid #e1ebec;border-radius:16px;padding:13px}
+.summary{gap:9px}
+.sum{background:linear-gradient(145deg,#f4f9f9,#eaf3f4);border:1px solid #dce9e9;border-radius:15px;padding:12px 6px}
+.sum b{font-size:18px;color:#12485a}
+.tabs{grid-template-columns:repeat(5,minmax(0,1fr));background:#ffffffed;backdrop-filter:blur(16px);border-top:1px solid #e0e9e9;padding:8px 5px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 25px #183f4b12}
+.tab{border-radius:14px;font-weight:700;color:#71828a;padding:7px 2px}
+.tab.active{background:#e8f3f3;color:#12647a}
+.tab i{font-size:22px;margin-bottom:4px}
+.table{border:1px solid #e4eded;border-radius:14px}
+th{background:linear-gradient(120deg,#123c55,#19788a)}
+td{font-size:13px}
+#list .entry,#bulkList .entry{margin:10px 0;border-radius:16px}
+#list .entry b{color:#164b60}
+.empty{background:#f5f9f9;border-color:#cbdcde;color:#61757d}
+#welcomeGate{background:linear-gradient(150deg,#eaf3f4,#f7f9fa)}
+#welcomeGate .welcomeBox{border:1px solid #dce9e9;border-radius:24px;box-shadow:0 18px 50px #123d4b1a}
+#welcomeGate h1{color:#123f55}
+#welcomeGate .welcomeOption{background:linear-gradient(145deg,#fff,#f5f9f9);border:1px solid #dce8e9;border-radius:17px;padding:17px}
+@media(max-width:390px){.brand{font-size:22px}.head{padding:21px 13px 18px}.card{padding:14px;border-radius:18px}.stat{font-size:12px}.stat b{font-size:18px}.tab{font-size:10px}}
+
 </style><script src="xlsx.full.min.js"></script><script src="alsaree-db.js"></script></head><body><div id="welcomeGate" role="dialog" aria-modal="true"><div class="welcomeBox"><div style="font-size:34px">⚡</div><h1>مرحباً بك في السريع للشحن</h1><p class="hint">اختر طريقة البدء المناسبة. بياناتك محفوظة على هذا الجهاز، ويمكنك فتح هذا الدليل لاحقاً.</p><div id="welcomeChoices"><button class="welcomeOption" onclick="finishOnboarding('customerImport')"><b>👋 أنا مستخدم جديد</b><span>ابدأ بتعريف العملاء واستيراد سجل العملاء من Excel، ثم أضف الأسعار والعمليات.</span></button><button class="welcomeOption" onclick="finishOnboarding('customerImport')"><b>📂 لدي بيانات سابقة</b><span>استورد سجل العملاء، ثم استعد النسخة الاحتياطية أو أضف سجل العمليات الأسبوعي.</span></button><button class="welcomeOption" onclick="finishOnboarding('invoice')"><b>🚀 الدخول السريع</b><span>انتقل مباشرة إلى الفواتير وابحث عن عميل أو استورد العمليات.</span></button></div><div class="welcomeActions"><button class="btn light" onclick="startWelcomeGuide()">📘 دليل خطوة بخطوة</button><button class="btn" onclick="finishOnboarding('invoice')">تخطي والبدء</button></div></div></div><header class="head"><div class="brand">السريع للشحن ⚡</div><div style="font-size:12px;opacity:.8">إدارة العملاء والمبيعات والحسابات الأسبوعية</div><div class="headActions"><button onclick="showPanel('bulk')">📨 الرسائل الجماعية</button><button onclick="show('more',document.querySelectorAll('.tab')[4])">⚙️ الإعدادات</button><button onclick="openWelcomeGuide()">📘 دليل الاستخدام</button></div><div class="stats"><div class="stat">السابق<b id="prev">0</b></div><div class="stat">المسلّم<b id="paid">0</b></div><div class="stat">المتبقي<b id="remain">0</b></div></div></header>
 <main class="wrap"><section id="invoice"><div class="card"><div class="row"><div class="title">فاتورة العميل</div><b>18 فقرة</b></div><div class="grid"><div><label>اختيار العميل</label><select id="pick" class="field" onchange="choose(this.value)"><option value="">اختر العميل</option></select></div><div><label>رقم العميل</label><input id="code" class="field" readonly></div></div><div class="row" style="margin-top:10px"><b id="custname">لم يتم اختيار عميل</b><button class="btn green" onclick="wa()">واتساب</button></div><div id="custphone" class="hint"></div></div><div class="card"><div class="grid"><div><label>من تاريخ</label><input id="from" type="date" class="field"></div><div><label>إلى تاريخ</label><input id="to" type="date" class="field"></div></div><div class="table" style="margin-top:12px"><table><thead><tr><th>الفقرة</th><th>الصنف / الخدمة</th><th>سعر البيع</th><th>رقم الهاتف (9 أرقام)</th><th>الساعة</th><th>التاريخ</th></tr></thead><tbody id="rows"></tbody></table></div><div class="summary"><div class="sum"><small>إجمالي الحساب</small><b id="total">0</b></div><div class="sum"><small>الحساب السابق</small><b id="old">0</b></div><div class="sum"><small>حساب الأسبوع</small><b id="week">0</b></div></div><div class="row" style="margin-top:12px"><button class="btn red" onclick="alert('قائمة العملاء المتأخرين')">🔔 إشعار التأخير</button><button class="btn green" onclick="shareJpg()">إرسال JPG</button></div></div></section>
 <section id="customers" class="hidden"><div class="card"><div class="title">العملاء</div><input id="search" class="field" placeholder="بحث بالاسم أو الرقم" oninput="renderCustomers()"><div class="grid" style="margin-top:9px"><div><label>رمز التنقل</label><input id="regionFilter" class="field" inputmode="numeric" placeholder="مثال 44 أو 50 أو 40" oninput="renderCustomers()"></div><div><label>بحث الشارع (اختياري)</label><input id="streetFilter" class="field" placeholder="كل الشوارع" oninput="renderCustomers()"></div></div><div id="list"></div></div><div class="card"><div class="title">بيانات العميل</div><div class="grid"><div><label>صنف العميل</label><select id="kind" class="field"><option>1</option><option>2</option><option>3</option></select></div><div><label>موقع المحل</label><button class="btn light" style="width:100%" onclick="alert('تحديد الموقع الجغرافي سيُربط لاحقاً')">📍 تحديد الموقع</button></div><div><label>رقم المنطقة</label><input id="region" class="field"></div><div><label>رقم الشارع</label><input id="street" class="field"></div><div><label>اسم العميل</label><input id="name" class="field"></div><div><label>اسم المركز التجاري</label><input id="mall" class="field"></div><div><label>رقم واتساب (9 أرقام)</label><input id="phone" maxlength="9" inputmode="numeric" class="field"></div><div><label>أرقام إضافية</label><input id="extra" class="field" placeholder="أرقام مفصولة بفاصلة"></div></div><button class="btn" style="margin-top:10px" onclick="addCustomer()">حفظ العميل</button><p class="hint">الصنف 1 أو 2 أو 3 مرتبط بمعدلات الربح التي ستحدد في إعدادات الأسعار.</p></div></section>
