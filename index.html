@@ -107,6 +107,24 @@ td{font-size:13px}
 #welcomeGate .welcomeOption{background:linear-gradient(145deg,#fff,#f5f9f9);border:1px solid #dce8e9;border-radius:17px;padding:17px}
 @media(max-width:390px){.brand{font-size:22px}.head{padding:21px 13px 18px}.card{padding:14px;border-radius:18px}.stat{font-size:12px}.stat b{font-size:18px}.tab{font-size:10px}}
 
+/* Invoice readability: exactly 18 comfortably spaced transaction rows */
+#invoice .table{overflow-x:auto;overscroll-behavior-x:contain}
+#invoice .table table{min-width:650px;width:100%;table-layout:auto;font-size:14px}
+#invoice .table thead th{font-size:14px;line-height:1.4;padding:12px 8px;white-space:nowrap}
+#invoice .table tbody tr{height:41px}
+#invoice .table tbody td{font-size:14px;line-height:1.45;padding:10px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#invoice .summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#invoice .sum{min-height:70px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+#invoice .sum small{font-size:12px;line-height:1.4}
+#invoice .sum b{font-size:18px}
+#invoice .btn{min-height:46px;font-size:15px;padding:11px 14px}
+#invoice .field{min-height:46px;font-size:15px}
+@media(max-width:390px){
+ #invoice .table table{min-width:650px}
+ #invoice .table tbody td{font-size:14px}
+ #invoice .sum small{font-size:11px}
+ #invoice .sum b{font-size:16px}
+}
 /* Bulk private JPG sharing queue */\n.bulk-all{background:#760d18!important;color:#fff!important;border:1px solid #5b0912!important;box-shadow:0 4px 12px #760d1833!important;font-weight:900!important}\n</style><script src="xlsx.full.min.js"></script><script src="alsaree-db.js"></script></head><body><div id="welcomeGate" role="dialog" aria-modal="true"><div class="welcomeBox"><div style="font-size:34px">⚡</div><h1>مرحباً بك في السريع للشحن</h1><p class="hint">اختر طريقة البدء المناسبة. بياناتك محفوظة على هذا الجهاز، ويمكنك فتح هذا الدليل لاحقاً.</p><div id="welcomeChoices"><button class="welcomeOption" onclick="finishOnboarding('customerImport')"><b>👋 أنا مستخدم جديد</b><span>ابدأ بتعريف العملاء واستيراد سجل العملاء من Excel، ثم أضف الأسعار والعمليات.</span></button><button class="welcomeOption" onclick="finishOnboarding('customerImport')"><b>📂 لدي بيانات سابقة</b><span>استورد سجل العملاء، ثم استعد النسخة الاحتياطية أو أضف سجل العمليات الأسبوعي.</span></button><button class="welcomeOption" onclick="finishOnboarding('invoice')"><b>🚀 الدخول السريع</b><span>انتقل مباشرة إلى الفواتير وابحث عن عميل أو استورد العمليات.</span></button></div><div class="welcomeActions"><button class="btn light" onclick="startWelcomeGuide()">📘 دليل خطوة بخطوة</button><button class="btn" onclick="finishOnboarding('invoice')">تخطي والبدء</button></div></div></div><header class="head"><div class="brand">السريع للشحن ⚡</div><div style="font-size:12px;opacity:.8">إدارة العملاء والمبيعات والحسابات الأسبوعية</div><div class="headActions"><button onclick="showPanel('bulk')">📨 الرسائل الجماعية</button><button onclick="show('more',document.querySelectorAll('.tab')[4])">⚙️ الإعدادات</button><button onclick="openWelcomeGuide()">📘 دليل الاستخدام</button></div><div class="stats"><div class="stat">السابق<b id="prev">0</b></div><div class="stat">المسلّم<b id="paid">0</b></div><div class="stat">المتبقي<b id="remain">0</b></div></div></header>
 <main class="wrap"><section id="invoice"><div class="card"><div class="row"><div class="title">فاتورة العميل</div><b>18 فقرة</b></div><div class="grid"><div><label>اختيار العميل</label><select id="pick" class="field" onchange="choose(this.value)"><option value="">اختر العميل</option></select></div><div><label>رقم العميل</label><input id="code" class="field" readonly></div></div><div class="row" style="margin-top:10px"><b id="custname">لم يتم اختيار عميل</b><span class="hint" id="custphone">واتساب: —</span></div></div><div class="card"><div class="grid"><div><label>من تاريخ</label><input id="from" type="date" class="field" onchange="if(selected)choose(selected.id)"></div><div><label>إلى تاريخ</label><input id="to" type="date" class="field" onchange="if(selected)choose(selected.id)"></div></div><div class="table" style="margin-top:12px"><table><thead><tr><th>الفقرة</th><th>الصنف / الخدمة</th><th>سعر البيع</th><th>رقم الهاتف (9 أرقام)</th><th>الساعة</th><th>التاريخ</th></tr></thead><tbody id="rows"></tbody></table></div><div class="summary"><div class="sum"><small>إجمالي الحساب</small><b id="total">0</b></div><div class="sum"><small>الحساب السابق</small><b id="old">0</b></div><div class="sum"><small>حساب الأسبوع</small><b id="week">0</b></div></div><div class="row" style="margin-top:12px"><button class="btn green" style="width:100%" onclick="shareJpg()">مشاركة الفاتورة عبر واتساب (صورة JPG)</button></div></div></section>
 <section id="customers" class="hidden"><div class="card"><div class="title">العملاء</div><input id="search" class="field" placeholder="بحث بالاسم أو الرقم" oninput="renderCustomers()"><div class="grid" style="margin-top:9px"><div><label>رمز التنقل</label><input id="regionFilter" class="field" inputmode="numeric" placeholder="مثال 44 أو 50 أو 40" oninput="renderCustomers()"></div><div><label>بحث الشارع (اختياري)</label><input id="streetFilter" class="field" placeholder="كل الشوارع" oninput="renderCustomers()"></div></div><div id="list"></div></div><div class="card"><div class="title">بيانات العميل</div><div class="grid"><div><label>صنف العميل</label><select id="kind" class="field"><option>1</option><option>2</option><option>3</option></select></div><div><label>موقع المحل</label><button class="btn light" style="width:100%" onclick="alert('تحديد الموقع الجغرافي سيُربط لاحقاً')">📍 تحديد الموقع</button></div><div><label>رقم المنطقة</label><input id="region" class="field"></div><div><label>رقم الشارع</label><input id="street" class="field"></div><div><label>اسم العميل</label><input id="name" class="field"></div><div><label>اسم المركز التجاري</label><input id="mall" class="field"></div><div><label>رقم واتساب (9 أرقام)</label><input id="phone" maxlength="9" inputmode="numeric" class="field"></div><div><label>أرقام إضافية</label><input id="extra" class="field" placeholder="أرقام مفصولة بفاصلة"></div></div><button class="btn" style="margin-top:10px" onclick="addCustomer()">حفظ العميل</button><p class="hint">الصنف 1 أو 2 أو 3 مرتبط بمعدلات الربح التي ستحدد في إعدادات الأسعار.</p></div></section>
@@ -212,7 +230,7 @@ function escapeHtml(v){return String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','
 async function shareJpg(){
  if(!selected){alert('اختر عميلاً أولاً');return}
  const c=selected,ops=customerOperations(c).slice(0,18);
- const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=1900;
+ const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=2050;
  const ctx=canvas.getContext('2d');ctx.direction='rtl';
  const round=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}};
  const txt=(value,x,y,size,color='#17384a',weight='normal',align='right')=>{ctx.font=weight+' '+size+'px Tahoma,Arial';ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(String(value??''),x,y)};
@@ -255,8 +273,8 @@ async function shareJpg(){
  txt('إجمالي العمليات: '+money(weekly),650,y+88,21,'#526b75');
  txt('المسلّم: '+money(paid),1080,y+130,21,'#526b75');
  txt('المتبقي: '+money(remaining),650,y+130,26,remaining>0?'#13764f':'#14566a','bold');
- txt('هذا الكشف خاص بالعميل المذكور أعلاه',600,1810,20,'#72858c','bold','center');
- txt('السريع للشحن  •  شكراً لثقتكم',600,1850,18,'#9aabad','normal','center');
+ txt('هذا الكشف خاص بالعميل المذكور أعلاه',600,1950,20,'#72858c','bold','center');
+ txt('السريع للشحن  •  شكراً لثقتكم',600,1990,18,'#9aabad','normal','center');
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
  if(!blob){alert('تعذر إنشاء الصورة');return}
  const safeName=String(c.name||'عميل').replace(/[\\/:*?"<>|]/g,'-');
