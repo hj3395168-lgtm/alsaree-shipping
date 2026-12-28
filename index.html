@@ -220,7 +220,7 @@ function addCustomer(){let c={id:Date.now(),code:db.customers.length+1,kind:$('k
 function customerPhones(c){return [c.phone,...String(c.extra||'').split(/[,،;\s]+/)].map(x=>normDigits(x).replace(/\D/g,'')).filter(Boolean)}
 function customerOperations(c){let phones=new Set(customerPhones(c));let from=$('from').value,to=$('to').value;return db.operations.filter(o=>o.executed&&phones.has(normDigits(o.phone).replace(/\D/g,''))&&(!from||String(o.date).slice(0,10)>=from)&&(!to||String(o.date).slice(0,10)<=to)).sort((a,b)=>String(b.date).localeCompare(String(a.date)))}
 function fmt(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})}
-function choose(id){selected=db.customers.find(c=>String(c.id)===String(id));if(!selected)return;$('custname').textContent=selected.name;$('code').value=selected.code;$('custphone').textContent='واتساب: '+(customerPhones(selected)[0]||'غير مسجل');let ops=customerOperations(selected);let weekTotal=ops.reduce((s,o)=>s+Number(o.salePrice??o.price??0),0);$('prev').textContent=fmt(selected.previous);$('paid').textContent=fmt(selected.paid);$('remain').textContent=fmt(Number(selected.previous||0)+weekTotal-Number(selected.paid||0));$('old').textContent=fmt(selected.previous);$('total').textContent=fmt(weekTotal);$('week').textContent=fmt(weekTotal);$('rows').innerHTML=Array.from({length:18},(_,i)=>{let o=ops[i];return '<tr><td>'+(i+1)+'</td><td>'+(o?escapeHtml(o.packageName):'—')+'</td><td>'+(o&&o.salePrice!=null?fmt(o.salePrice):'—')+'</td><td>'+(o?escapeHtml(o.phone):'—')+'</td><td>'+(o?escapeHtml(String(o.date||'').slice(11,19)):'—')+'</td><td>'+(o?escapeHtml(String(o.date||'').slice(0,10)):'—')+'</td></tr>'}).join('')}
+function choose(id){selected=db.customers.find(c=>String(c.id)===String(id));if(!selected)return;$('custname').textContent=selected.name;$('code').value=selected.code;$('custphone').textContent='واتساب: '+(customerPhones(selected)[0]||'غير مسجل');let ops=customerOperations(selected);let weekTotal=ops.reduce((s,o)=>s+Number(o.salePrice??o.price??0),0);let previous=Number(selected.previous||0),paid=Number(selected.paid||0),grandTotal=previous+weekTotal;$('prev').textContent=fmt(previous);$('paid').textContent=fmt(paid);$('remain').textContent=fmt(grandTotal-paid);$('old').textContent=fmt(previous);$('total').textContent=fmt(grandTotal);$('week').textContent=fmt(weekTotal);$('rows').innerHTML=Array.from({length:18},(_,i)=>{let o=ops[i];return '<tr><td>'+(i+1)+'</td><td>'+(o?escapeHtml(o.packageName):'—')+'</td><td>'+(o&&o.salePrice!=null?fmt(o.salePrice):'—')+'</td><td>'+(o?escapeHtml(o.phone):'—')+'</td><td>'+(o?escapeHtml(String(o.date||'').slice(11,19)):'—')+'</td><td>'+(o?escapeHtml(String(o.date||'').slice(0,10)):'—')+'</td></tr>'}).join('')}
 function renderCustomers(){
  let q=$('search').value.toLowerCase(),region=$('regionFilter').value.trim(),street=$('streetFilter').value.trim();
  let list=db.customers.filter(c=>{
@@ -471,7 +471,7 @@ function backup(){let a=document.createElement('a'),u=URL.createObjectURL(new Bl
 
 function showPanel(id){document.querySelectorAll('main section').forEach(x=>x.classList.add('hidden'));$(id).classList.remove('hidden');document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));if(id==='bulk')renderBulk()}
 function balanceOf(c){const ps=new Set(customerPhones(c));const ops=db.operations.filter(o=>o.executed&&ps.has(normDigits(o.phone).replace(/\D/g,'')));return Number(c.previous||0)+ops.reduce((n,o)=>n+Number(o.salePrice??o.price??0),0)-Number(c.paid||0)}
-let bulkShareQueue=[],bulkShareIndex=0,bulkCurrentId=null,bulkSelectedIds=[],bulkUnsentIds=JSON.parse(localStorage.getItem('alsaree_bulk_unsent')||'[]'),showUnsentList=false,showNeedsVerifyList=false;
+let bulkShareQueue=[],bulkShareIndex=0,bulkCurrentId=null,bulkSelectedIds=[],bulkUnsentIds=JSON.parse(localStorage.getItem('alsaree_bulk_unsent')||'[]'),bulkSentIds=JSON.parse(localStorage.getItem('alsaree_bulk_sent')||'[]'),showUnsentList=false,showNeedsVerifyList=false;
 function saveBulkUnsent(){localStorage.setItem('alsaree_bulk_unsent',JSON.stringify(bulkUnsentIds));renderUnsentList()}
 function phoneNeedsVerification(c){const phones=customerPhones(c);return !phones.length||!phones.some(p=>p.length>=9&&p.length<=15)}
 function bulkEligibleCustomers(){const r=$('bulkRegion').value.trim(),st=$('bulkStreet').value.trim();return db.customers.filter(c=>Math.abs(balanceOf(c))>0.000001&&!phoneNeedsVerification(c)&&(!r||String(c.region||'').includes(r))&&(!st||String(c.street||'').includes(st)))}
@@ -486,7 +486,43 @@ function toggleNeedsVerifyList(){showNeedsVerifyList=!showNeedsVerifyList;render
 function editCustomerPhone(id){const c=db.customers.find(x=>String(x.id)===String(id));if(!c)return;showPanel('customers');$('search').value=c.name;renderCustomers();alert('افتح بطاقة العميل لتعديل رقم الهاتف ثم احفظ التعديل.')}
 function retryUnsentCustomer(id){const c=db.customers.find(x=>String(x.id)===String(id));if(!c)return;selected=c;refresh();$('pick').value=c.id;choose(c.id);shareJpg()}
 function renderBulk(){const list=bulkEligibleCustomers();bulkSelectedIds=bulkSelectedIds.filter(id=>list.some(c=>String(c.id)===id));$('bulkCount').textContent=bulkSelectedIds.length+' محدد من '+list.length+' عميل بأرقام صالحة شكلياً · لا يعني ذلك أن الرقم مسجل في واتساب.';$('bulkList').innerHTML=list.map(c=>'<div class="entry"><label style="display:flex;align-items:center;gap:10px;font-weight:800;color:#173f70"><input type="checkbox" '+(bulkSelectedIds.includes(String(c.id))?'checked':'')+' onchange="toggleBulkRecipient(\''+String(c.id).replace(/'/g,'')+'\',this.checked)"> '+escapeHtml(c.name)+' <span style="margin-right:auto">'+fmt(balanceOf(c))+'</span></label><div class="hint">رقم صالح شكلياً: '+escapeHtml(customerPhones(c).join('، '))+' · المنطقة: '+escapeHtml(c.region||'—')+' · الشارع: '+escapeHtml(c.street||'—')+'</div></div>').join('')||'<div class="empty">لا توجد حسابات مستحقة بأرقام صالحة شكلياً في هذا النطاق.</div>';renderUnsentList();renderNeedsVerifyList()}
-async function startBulkShare(){const selectedCount=bulkSelectedIds.filter(id=>bulkEligibleCustomers().some(c=>String(c.id)===String(id))).length;if(!selectedCount){alert('حدد العملاء أولاً.');return}alert('تم إلغاء الإرسال المتتابع. الإرسال المباشر إلى عدة أرقام مع كشف مستقل لكل عميل يتطلب ربط WhatsApp Business Cloud API ورقم أعمال معتمد وقوالب رسائل معتمدة. لم يتم فتح واتساب أو إرسال أي رسالة.');$('bulkProgress').textContent='الإرسال المتتابع متوقف. الأرقام التي تحتاج تحقق موجودة في قائمتها المستقلة. لتفعيل الإرسال المباشر يلزم إعداد WhatsApp Business Cloud API.'}
+async function startBulkShare(){
+ const eligible=bulkEligibleCustomers(),chosen=bulkSelectedIds.filter(id=>eligible.some(c=>String(c.id)===String(id)));
+ if(!chosen.length){alert('حدد العملاء المستحقين أولاً.');return}
+ bulkShareQueue=chosen;bulkShareIndex=0;bulkSentIds=[];bulkCurrentId=null;
+ $('bulkDecision').style.display='block';
+ $('bulkProgress').textContent='بدأت قائمة المشاركة. لكل عميل افتح واتساب واختر جهة الاتصال، ثم ارجع للتطبيق وأكد حالة الإرسال للانتقال إلى العميل التالي.';
+ openBulkQueueCustomer();
+}
+function openBulkQueueCustomer(){
+ if(bulkShareIndex>=bulkShareQueue.length){finishBulkQueue();return}
+ const id=bulkShareQueue[bulkShareIndex],c=db.customers.find(x=>String(x.id)===String(id));
+ if(!c){bulkShareIndex++;openBulkQueueCustomer();return}
+ bulkCurrentId=String(c.id);selected=c;refresh();$('pick').value=c.id;choose(c.id);
+ $('bulkDecisionName').textContent='العميل '+(bulkShareIndex+1)+' من '+bulkShareQueue.length+': '+c.name;
+ $('bulkProgress').textContent='رقم واتساب: '+(customerPhones(c)[0]||'غير مسجل')+' · الرصيد: '+fmt(balanceOf(c))+' · افتح المشاركة ثم أرسل يدوياً إلى هذا العميل.';
+ $('bulkDecision').style.display='block';
+ shareJpg();
+}
+function markBulkSent(){
+ if(!bulkCurrentId)return;
+ bulkSentIds=[...new Set([...bulkSentIds,bulkCurrentId])];
+ bulkUnsentIds=bulkUnsentIds.filter(id=>String(id)!==bulkCurrentId);
+ localStorage.setItem('alsaree_bulk_sent',JSON.stringify(bulkSentIds));
+ saveBulkUnsent();bulkShareIndex++;openBulkQueueCustomer();
+}
+function markBulkNotSent(){
+ if(!bulkCurrentId)return;
+ bulkUnsentIds=[...new Set([...bulkUnsentIds,bulkCurrentId])];
+ saveBulkUnsent();bulkShareIndex++;openBulkQueueCustomer();
+}
+function finishBulkQueue(){
+ const sent=bulkSentIds.length,notSent=bulkShareQueue.length-sent;
+ bulkCurrentId=null;$('bulkDecision').style.display='none';
+ $('bulkProgress').textContent='انتهت القائمة: أكد المستخدم إرسال '+sent+' تقريراً، وبقي '+notSent+' تقريراً دون تأكيد. راجع قائمة الذين لم يتم الإرسال لهم لإعادة المحاولة.';
+ renderBulk();
+ alert('انتهت قائمة المشاركة. تقارير أكد إرسالها: '+sent+' · تقارير لم يتم تأكيدها: '+notSent);
+}
 function customerSummarySmsText(c){const current=customerOperations(c).reduce((sum,o)=>sum+Number(o.salePrice??o.price??0),0);const previous=Number(c.previous||0);const total=previous+current;const remaining=total-Number(c.paid||0);return [c.name,'المبلغ الحالي '+fmt(current),'المبلغ السابق '+fmt(previous),'الإجمالي '+fmt(total),'المتبقي '+fmt(remaining)].join('\n')}function sendCustomerSummarySms(id){const c=db.customers.find(x=>String(x.id)===String(id));if(!c)return;const phone=customerPhones(c)[0];if(!phone){alert('لا يوجد رقم هاتف لهذا العميل لإرسال رسالة نصية.');return}const body=customerSummarySmsText(c);location.href='sms:'+phone+'?body='+encodeURIComponent(body)}function smsCurrentBulk(){if(!bulkCurrentId){alert('لا يوجد عميل حالي في قائمة الإرسال.');return}sendCustomerSummarySms(bulkCurrentId)}
 function shareCustomerById(id){const c=db.customers.find(x=>String(x.id)===String(id));if(!c)return;selected=c;refresh();$('pick').value=c.id;choose(c.id);shareJpg()}
 function wa(){if(!selected){alert('اختر عميلاً أولاً');return}const p=customerPhones(selected)[0];if(!p){alert('لا يوجد رقم واتساب مسجل');return}location.href='https://wa.me/'+p+'?text='+encodeURIComponent('مرحباً '+selected.name+'، هذا كشف حسابكم من السريع للشحن.')}
