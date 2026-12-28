@@ -125,8 +125,78 @@ td{font-size:13px}
  #invoice .sum small{font-size:11px}
  #invoice .sum b{font-size:16px}
 }
+/* Invoice screen: clear 18-line table and balanced controls */
+:root{--b:#07506a;--blue:#087f91;--green:#159b56;--bg:#f2f7f8}
+.head{background:linear-gradient(115deg,#073653,#087f91)}
+.invoice-customer,.invoice-details{border:1px solid #dce8eb;border-radius:20px;padding:16px}
+#invoice .title{font-size:20px;color:#143e50;margin:0}
+#invoice .row-count{font-size:16px;color:#123e50}
+#invoice .customer-meta{margin-top:12px;min-height:38px}
+#invoice #custname{font-size:19px;color:#07566a}
+#invoice #custphone{font-size:13px}
+#invoice .field{border-radius:14px;min-height:54px;font-size:16px;background:#f8fbfc;border:1px solid #d8e3e6}
+#invoice .date-grid{margin-bottom:4px}
+#invoice .table{border:1px solid #cbdde3;border-radius:13px;overflow:auto}
+#invoice .table table{min-width:680px;width:100%;table-layout:auto;font-size:14px}
+#invoice .table thead th{font-size:14px;line-height:1.4;padding:13px 8px;white-space:nowrap;background:linear-gradient(100deg,#07506a,#087f91)}
+#invoice .table tbody tr{height:43px}
+#invoice .table tbody td{font-size:14px;line-height:1.45;padding:10px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#invoice .summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+#invoice .sum{min-height:82px;display:flex;flex-direction:column;justify-content:center;align-items:center;border:1px solid #d8e5e8;border-radius:15px;background:#edf5f6}
+#invoice .sum small{font-size:12px;line-height:1.5}
+#invoice .sum b{font-size:20px;color:#07566a}
+.invoice-actions{margin-top:14px;display:grid;gap:10px}
+.invoice-actions .share-main{width:100%;min-height:58px;border-radius:15px;font-size:17px;background:linear-gradient(100deg,#087d50,#18a36b)}
+.invoice-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.invoice-action-grid .btn{min-height:49px;border-radius:12px;font-size:14px;padding:10px 8px;white-space:normal}
+@media(max-width:390px){
+ #invoice .table table{min-width:680px}
+ #invoice .table tbody td{font-size:14px}
+ #invoice .sum small{font-size:11px}
+ #invoice .sum b{font-size:17px}
+ .invoice-action-grid .btn{font-size:13px}
+}
+@media print{
+ .tabs,.headActions,.invoice-actions{display:none!important}
+ body{background:#fff!important}
+ .wrap{padding:0!important}
+ main section:not(#invoice){display:none!important}
+ #invoice .card{box-shadow:none!important;border:0!important;break-inside:avoid}
+ #invoice .table{overflow:visible!important}
+ #invoice .table table{min-width:0!important;font-size:10px!important}
+ #invoice .table th,#invoice .table td{padding:5px 3px!important;font-size:10px!important}
+}
 /* Bulk private JPG sharing queue */\n.bulk-all{background:#760d18!important;color:#fff!important;border:1px solid #5b0912!important;box-shadow:0 4px 12px #760d1833!important;font-weight:900!important}\n</style><script src="xlsx.full.min.js"></script><script src="alsaree-db.js"></script></head><body><div id="welcomeGate" role="dialog" aria-modal="true"><div class="welcomeBox"><div style="font-size:34px">⚡</div><h1>مرحباً بك في السريع للشحن</h1><p class="hint">اختر طريقة البدء المناسبة. بياناتك محفوظة على هذا الجهاز، ويمكنك فتح هذا الدليل لاحقاً.</p><div id="welcomeChoices"><button class="welcomeOption" onclick="finishOnboarding('customerImport')"><b>👋 أنا مستخدم جديد</b><span>ابدأ بتعريف العملاء واستيراد سجل العملاء من Excel، ثم أضف الأسعار والعمليات.</span></button><button class="welcomeOption" onclick="finishOnboarding('customerImport')"><b>📂 لدي بيانات سابقة</b><span>استورد سجل العملاء، ثم استعد النسخة الاحتياطية أو أضف سجل العمليات الأسبوعي.</span></button><button class="welcomeOption" onclick="finishOnboarding('invoice')"><b>🚀 الدخول السريع</b><span>انتقل مباشرة إلى الفواتير وابحث عن عميل أو استورد العمليات.</span></button></div><div class="welcomeActions"><button class="btn light" onclick="startWelcomeGuide()">📘 دليل خطوة بخطوة</button><button class="btn" onclick="finishOnboarding('invoice')">تخطي والبدء</button></div></div></div><header class="head"><div class="brand">السريع للشحن ⚡</div><div style="font-size:12px;opacity:.8">إدارة العملاء والمبيعات والحسابات الأسبوعية</div><div class="headActions"><button onclick="showPanel('bulk')">📨 الرسائل الجماعية</button><button onclick="show('more',document.querySelectorAll('.tab')[4])">⚙️ الإعدادات</button><button onclick="openWelcomeGuide()">📘 دليل الاستخدام</button></div><div class="stats"><div class="stat">السابق<b id="prev">0</b></div><div class="stat">المسلّم<b id="paid">0</b></div><div class="stat">المتبقي<b id="remain">0</b></div></div></header>
-<main class="wrap"><section id="invoice"><div class="card"><div class="row"><div class="title">فاتورة العميل</div><b>18 فقرة</b></div><div class="grid"><div><label>اختيار العميل</label><select id="pick" class="field" onchange="choose(this.value)"><option value="">اختر العميل</option></select></div><div><label>رقم العميل</label><input id="code" class="field" readonly></div></div><div class="row" style="margin-top:10px"><b id="custname">لم يتم اختيار عميل</b><span class="hint" id="custphone">واتساب: —</span></div></div><div class="card"><div class="grid"><div><label>من تاريخ</label><input id="from" type="date" class="field" onchange="if(selected)choose(selected.id)"></div><div><label>إلى تاريخ</label><input id="to" type="date" class="field" onchange="if(selected)choose(selected.id)"></div></div><div class="table" style="margin-top:12px"><table><thead><tr><th>الفقرة</th><th>الصنف / الخدمة</th><th>سعر البيع</th><th>رقم الهاتف (9 أرقام)</th><th>الساعة</th><th>التاريخ</th></tr></thead><tbody id="rows"></tbody></table></div><div class="summary"><div class="sum"><small>إجمالي الحساب</small><b id="total">0</b></div><div class="sum"><small>الحساب السابق</small><b id="old">0</b></div><div class="sum"><small>حساب الأسبوع</small><b id="week">0</b></div></div><div class="row" style="margin-top:12px"><button class="btn green" style="width:100%" onclick="shareJpg()">مشاركة الفاتورة عبر واتساب (صورة JPG)</button></div></div></section>
+<main class="wrap"><section id="invoice">
+<div class="card invoice-customer">
+ <div class="row"><div class="title">فاتورة العميل</div><b class="row-count">18 سطراً</b></div>
+ <div class="grid">
+  <div><label>اختيار العميل</label><select id="pick" class="field" onchange="choose(this.value)"><option value="">اختر العميل</option></select></div>
+  <div><label>رقم العميل</label><input id="code" class="field" readonly placeholder="رقم العميل"></div>
+ </div>
+ <div class="row customer-meta"><b id="custname">لم يتم اختيار عميل</b><span class="hint" id="custphone">واتساب: —</span></div>
+</div>
+<div class="card invoice-details">
+ <div class="grid date-grid">
+  <div><label>من تاريخ</label><input id="from" type="date" class="field" onchange="if(selected)choose(selected.id)"></div>
+  <div><label>إلى تاريخ</label><input id="to" type="date" class="field" onchange="if(selected)choose(selected.id)"></div>
+ </div>
+ <div class="table" style="margin-top:12px"><table><thead><tr><th>السطر</th><th>الصنف / الخدمة</th><th>سعر البيع</th><th>رقم الهاتف</th><th>الساعة</th><th>التاريخ</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <div class="summary">
+  <div class="sum"><small>إجمالي الحساب</small><b id="total">0</b></div>
+  <div class="sum"><small>الحساب السابق</small><b id="old">0</b></div>
+  <div class="sum"><small>حساب الأسبوع</small><b id="week">0</b></div>
+ </div>
+ <div class="invoice-actions">
+  <button class="btn green share-main" onclick="shareJpg()">🟢 إرسال التقرير عبر واتساب (صورة JPG)</button>
+  <div class="invoice-action-grid">
+   <button class="btn light" onclick="printInvoice()">🖨️ طباعة التقرير</button>
+   <button class="btn light" onclick="shareJpg('download')">⬇️ حفظ صورة JPG</button>
+   <button class="btn light" onclick="show('more',document.querySelectorAll('.tabs .tab')[4])">⚙️ خيارات متقدمة</button>
+   <button class="btn light" onclick="goHome()">⌂ العودة للرئيسية</button>
+  </div>
+ </div>
+</div></section>
 <section id="customers" class="hidden"><div class="card"><div class="title">العملاء</div><input id="search" class="field" placeholder="بحث بالاسم أو الرقم" oninput="renderCustomers()"><div class="grid" style="margin-top:9px"><div><label>رمز التنقل</label><input id="regionFilter" class="field" inputmode="numeric" placeholder="مثال 44 أو 50 أو 40" oninput="renderCustomers()"></div><div><label>بحث الشارع (اختياري)</label><input id="streetFilter" class="field" placeholder="كل الشوارع" oninput="renderCustomers()"></div></div><div id="list"></div></div><div class="card"><div class="title">بيانات العميل</div><div class="grid"><div><label>صنف العميل</label><select id="kind" class="field"><option>1</option><option>2</option><option>3</option></select></div><div><label>موقع المحل</label><button class="btn light" style="width:100%" onclick="alert('تحديد الموقع الجغرافي سيُربط لاحقاً')">📍 تحديد الموقع</button></div><div><label>رقم المنطقة</label><input id="region" class="field"></div><div><label>رقم الشارع</label><input id="street" class="field"></div><div><label>اسم العميل</label><input id="name" class="field"></div><div><label>اسم المركز التجاري</label><input id="mall" class="field"></div><div><label>رقم واتساب (9 أرقام)</label><input id="phone" maxlength="9" inputmode="numeric" class="field"></div><div><label>أرقام إضافية</label><input id="extra" class="field" placeholder="أرقام مفصولة بفاصلة"></div></div><button class="btn" style="margin-top:10px" onclick="addCustomer()">حفظ العميل</button><p class="hint">الصنف 1 أو 2 أو 3 مرتبط بمعدلات الربح التي ستحدد في إعدادات الأسعار.</p></div></section>
 <section id="customerImport" class="hidden"><div class="card"><div class="title">استيراد سجل العملاء من Excel</div><p class="hint">صفحة مستقلة لاستيراد سجل العملاء فقط من الورقة الثانية (Sheet 2). اعرض المعاينة قبل الحفظ؛ ولا يتم استبدال العمليات أو السجلات الأسبوعية.</p><div class="entry"><b>اختيار ملف Excel من الهاتف</b><input type="file" id="customerExcel" accept=".xlsx,.xls" class="field" style="margin-top:8px" onchange="importCustomersFile(this)"><p id="customerFileStatus" class="hint">لم يتم اختيار ملف بعد.</p></div><div class="entry"><b>أو لصق بيانات الورقة الثانية</b><textarea id="pasteCustomers" class="field" rows="5" placeholder="انسخ سجل العملاء من Excel والصقه هنا..."></textarea><button class="btn light" style="margin-top:8px" onclick="previewPastedCustomers()">معاينة البيانات الملصقة</button></div><div id="customerImportPreview" class="entry hidden"></div></div></section>
 <section id="operations" class="hidden"><div class="card"><div class="title">العمليات والسجلات الأسبوعية</div><div class="grid"><div><label>بداية الأسبوع</label><input type="date" id="ws" class="field"></div><div><label>نهاية الأسبوع</label><input type="date" id="we" class="field"></div></div><div class="entry"><b>رفع ملف Excel من الهاتف</b><p class="hint">اختر ملف XLSX أو XLS أو CSV. تُقرأ الورقة 2 للأسماء والأرقام الجديدة، والورقة 3 للأسعار (E/F/G حسب الصنف والتكلفة من I)، والورقة 5 للعمليات: L التاريخ، M الباقة، N المبلغ، O الهاتف، P الحالة؛ والرصيد السابق من F مع اسم العميل في H.</p><input type="file" id="excel" accept=".xlsx,.xls,.csv" class="field" style="margin-top:8px" onchange="importReport(this)"><p id="fileStatus" class="hint">لم يتم اختيار ملف بعد.</p></div><div class="entry"><b>أو لصق البيانات المنسوخة من Excel</b><textarea id="pasteOps" class="field" rows="5" placeholder="انسخ الصفوف من Excel ثم الصقها هنا..."></textarea><button class="btn light" style="margin-top:8px" onclick="previewPasted()">معاينة البيانات الملصقة</button></div><div id="importPreview" class="entry hidden"></div><div class="entry"><b>التحديثات الجديدة</b><p class="hint">الأرقام الجديدة · الأسعار الجديدة · أسماء الباقات الجديدة</p></div><div id="weeks"></div><p class="hint">يُنشأ سجل مستقل لكل أسبوع وتبقى السجلات السابقة محفوظة. يلزم تحديد خريطة أعمدة ملف Excel المصدر قبل اعتماد المطابقة المحاسبية التلقائية.</p></div></section>
@@ -226,8 +296,10 @@ async function confirmCustomerImport(){
 }
 function cancelCustomerImport(){pendingCustomers=null;$('customerImportPreview').classList.add('hidden')}
 
+function printInvoice(){if(!selected){alert('اختر عميلاً أولاً');return}window.print()}
+function goHome(){show('invoice',document.querySelector('.tabs .tab'));window.scrollTo({top:0,behavior:'smooth'})}
 function escapeHtml(v){return String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-async function shareJpg(){
+async function shareJpg(mode='share'){
  if(!selected){alert('اختر عميلاً أولاً');return}
  const c=selected,ops=customerOperations(c).slice(0,18);
  const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=2050;
@@ -239,7 +311,7 @@ async function shareJpg(){
  const previous=Number(c.previous||0),paid=Number(c.paid||0),remaining=previous+weekly-paid;
  const from=$('from').value||'بداية السجل',to=$('to').value||'حتى الآن';
  const grad=ctx.createLinearGradient(0,0,1200,360);grad.addColorStop(0,'#0b263e');grad.addColorStop(.58,'#12566a');grad.addColorStop(1,'#16818a');
- ctx.fillStyle='#f1f6f7';ctx.fillRect(0,0,1200,1900);
+ ctx.fillStyle='#f1f6f7';ctx.fillRect(0,0,1200,2050);
  ctx.fillStyle=grad;ctx.fillRect(0,0,1200,340);
  ctx.globalAlpha=.12;ctx.beginPath();ctx.arc(1050,40,250,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.beginPath();ctx.arc(100,300,170,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
  txt('السريع للشحن',1080,92,58,'#ffffff','bold');
@@ -279,6 +351,7 @@ async function shareJpg(){
  if(!blob){alert('تعذر إنشاء الصورة');return}
  const safeName=String(c.name||'عميل').replace(/[\\/:*?"<>|]/g,'-');
  const file=new File([blob],'كشف-'+safeName+'.jpg',{type:'image/jpeg'});
+ if(mode==='download'){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);return}
  if(window.AndroidShareBridge&&window.AndroidShareBridge.shareJpg){const reader=new FileReader();reader.onload=()=>window.AndroidShareBridge.shareJpg(String(reader.result).split(',')[1],file.name);reader.readAsDataURL(blob);return}
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'كشف حساب '+c.name,text:'كشف حساب خاص بالعميل '+c.name});return}catch(e){if(e.name==='AbortError')return}}
  const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
