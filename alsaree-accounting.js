@@ -81,6 +81,14 @@
     const rows=parseSalesAoA(aoa);if(!rows.length){alert('لم يتم التعرف على صفوف A:G.');return;}
     showSalesPreview(rows,'بيانات عمليات ملصقة A:G');
   };
+  window.linkOperationOwner=async function(id){
+    const o=db.operations.find(x=>String(x.id)===String(id));if(!o)return;
+    const cid=$a('owner-'+id)?.value,c=db.customers.find(x=>String(x.id)===String(cid));
+    if(!c){alert('اختر صاحب الرقم المستفيد.');return;}
+    o.customerId=c.id;o.customerName=c.name;o.needsReview=false;o.reviewReason='';
+    if(c.creditBlocked)o.saleMode='cash';
+    await save();renderAccountingDashboard();
+  };
   window.saveOperationReview=async function(id){const o=db.operations.find(x=>String(x.id)===String(id));if(!o)return;const price=$a('sp-'+id)?.value,mode=$a('sm-'+id)?.value||'credit';if(price===''||price==null||!Number.isFinite(Number(digits(price)))||Number(digits(price))<0){alert('أدخل سعر بيع صحيحاً.');return;}o.salePrice=Number(digits(price));o.saleMode=mode;o.needsPrice=false;o.priceApproved=true;await save();renderAccountingDashboard();if(selected)choose(selected.id);};
   window.setOperationSalePrice=async function(id,value){
     const o=db.operations.find(x=>String(x.id)===String(id));if(!o)return;
