@@ -241,7 +241,7 @@ function show(id,el){document.querySelectorAll('main section').forEach(x=>x.clas
 function refresh(){ $('pick').innerHTML='<option value="">اختر العميل</option>'+db.customers.map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join('')}
 function addCustomer(){let c={id:Date.now(),code:db.customers.length+1,kind:$('kind').value,region:$('region').value,street:$('street').value,name:$('name').value.trim(),mall:$('mall').value,phone:$('phone').value,extra:$('extra').value,previous:0,paid:0};if(!c.name){alert('أدخل اسم العميل');return}db.customers.push(c);save();refresh();renderCustomers();alert('تم حفظ العميل')}
 function customerPhones(c){return [c.phone,...String(c.extra||'').split(/[,،;\s]+/)].map(x=>normDigits(x).replace(/\D/g,'')).filter(Boolean)}
-function customerOperations(c){let phones=new Set(customerPhones(c));let from=$('from').value,to=$('to').value;return db.operations.filter(o=>o.executed&&phones.has(normDigits(o.phone).replace(/\D/g,''))&&(!from||String(o.date).slice(0,10)>=from)&&(!to||String(o.date).slice(0,10)<=to)).sort((a,b)=>String(b.date).localeCompare(String(a.date)))}
+function customerOperations(c){let phones=new Set(customerPhones(c));let from=$('from').value,to=$('to').value;return db.operations.filter(o=>o.executed&&!o.needsReview&&(o.customerId?String(o.customerId)===String(c.id):phones.has(normDigits(o.phone).replace(/\D/g,'')))&&(!from||String(o.date).slice(0,10)>=from)&&(!to||String(o.date).slice(0,10)<=to)).sort((a,b)=>String(b.date).localeCompare(String(a.date)))}
 function fmt(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})}
 function choose(id){selected=db.customers.find(c=>String(c.id)===String(id));if(!selected)return;$('custname').textContent=selected.name;$('code').value=selected.code;$('custphone').textContent='واتساب: '+(customerPhones(selected)[0]||'غير مسجل');let ops=customerOperations(selected);let weekTotal=ops.reduce((s,o)=>s+Number(o.salePrice??o.price??0),0);let previous=Number(selected.previous||0),paid=Number(selected.paid||0),grandTotal=previous+weekTotal;$('prev').textContent=fmt(previous);$('paid').textContent=fmt(paid);$('remain').textContent=fmt(grandTotal-paid);$('old').textContent=fmt(previous);$('total').textContent=fmt(grandTotal);$('week').textContent=fmt(weekTotal);$('rows').innerHTML=Array.from({length:18},(_,i)=>{let o=ops[i],vals=(selected.installmentRows||[])[i]||[];return '<tr><td>'+(i+1)+'</td><td>'+(o?escapeHtml(o.packageName):'—')+'</td><td>'+(o&&o.salePrice!=null?fmt(o.salePrice):'—')+'</td><td>'+(o?escapeHtml(o.phone):'—')+'</td><td>'+(o?escapeHtml(String(o.date||'').slice(11,19)):'—')+'</td><td>'+(o?escapeHtml(String(o.date||'').slice(0,10)):'—')+'</td>'+Array.from({length:4},(_,j)=>'<td><input class="installment-cell" type="number" min="0" step="0.01" aria-label="القسط '+(j+1)+' للسطر '+(i+1)+'" value="'+escapeHtml(vals[j]??'')+'" onchange="setInstallment('+i+','+j+',this.value)"></td>').join('')+'</tr>'}).join('')}
 function setInstallment(row,col,value){if(!selected)return;selected.installmentRows=selected.installmentRows||[];selected.installmentRows[row]=selected.installmentRows[row]||['','','',''];selected.installmentRows[row][col]=value;save()}
@@ -413,7 +413,7 @@ let pendingImport=null;
 function normDigits(v){return String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٬/g,'').replace(/٫/g,'.').trim()}
 function parseMoney(v){let n=Number(normDigits(v).replace(/,/g,''));return Number.isFinite(n)?n:0}
 function cell(v){return String(v??'').trim()}
-function rowsFromAoA(aoa){return aoa.slice(1).filter(r=>r&&r.some(x=>cell(x)!=='')).map((r,i)=>{const compact=r.length<=5,base=compact?0:11;return {row:i+2,date:cell(r[base]),packageName:cell(r[base+1]),amount:parseMoney(r[base+2]),phone:normDigits(r[base+3]).replace(/\D/g,''),status:cell(r[base+4])}}).filter(x=>x.date||x.packageName||x.phone||x.amount)}
+function rowsFromAoA(aoa){return aoa.slice(1).filter(r=>r&&r.some(x=>cell(x)!=='')).map((r,i)=>{const compact=r.length<=7,base=compact?0:11;return {row:i+2,date:cell(r[base]),packageName:cell(r[base+1]),amount:parseMoney(r[base+2]),phone:normDigits(r[base+3]).replace(/\D/g,''),status:cell(r[base+4]),transactionId:compact?cell(r[5]):''}}).filter(x=>x.date||x.packageName||x.phone||x.amount)}
 function normalizeCustomerName(v){return String(v??'').trim().toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ًٌٍَُِّْـ]/g,'').replace(/\s+/g,' ')}
 function parsePreviousBalances(aoa){const out=[];for(let i=2;i<aoa.length;i++){const r=aoa[i]||[],name=cell(r[7]),raw=cell(r[5]);if(!name||normalizeCustomerName(name)==='حساب سابق'||!/[ء-يA-Za-z]/.test(name)||raw==='')continue;out.push({name,balance:parseMoney(raw),row:i+1})}return out}
 function previewRows(rows,fileName,balances=[],customers=[],catalog=[]){
@@ -462,15 +462,16 @@ async function confirmImport(){
   else{db.catalog.push({...p,id:'price-'+Date.now()+'-'+pricesAdded});pricesAdded++}
  }
  const weekId='week-'+Date.now(),week={id:weekId,name:'الأسبوع '+(db.weeks.length+1),start,end,file:pendingImport.fileName,createdAt:new Date().toISOString(),status:'معتمد',operationCount:pendingImport.rows.length};
- const existing=new Set(db.operations.map(o=>[o.date,o.packageName,o.phone,o.status].join('|')));
+ const existing=new Set(db.operations.map(o=>o.transactionId?'ID:'+o.transactionId:[o.date,o.packageName,o.phone,o.status].join('|')));
  let added=0,duplicates=0;
  for(const b of (pendingImport.balances||[])){const c=db.customers.find(c=>normalizeCustomerName(c.name)===normalizeCustomerName(b.name));if(c){c.previous=b.balance;balancesUpdated++}else balancesUnmatched++}
  for(const x of pendingImport.rows){
-  const key=[x.date,x.packageName,x.phone,x.status].join('|');if(existing.has(key)){duplicates++;continue}
-  const customer=db.customers.find(c=>customerPhones(c).includes(x.phone));
+  const key=x.transactionId?'ID:'+x.transactionId:[x.date,x.packageName,x.phone,x.status].join('|');if(existing.has(key)){duplicates++;continue}
+  const owners=db.customers.filter(c=>customerPhones(c).includes(x.phone));
+  const customer=owners.length===1?owners[0]:null;
   const sale=lookupSalePrice(x.packageName,customer?customer.kind:'1');
   const cost=lookupCostPrice(x.packageName,customer?customer.kind:'1');
-  db.operations.push({id:'op-'+Date.now()+'-'+added,weekId,date:x.date,packageName:x.packageName,amount:x.amount,cost,salePrice:sale!==null?sale:x.amount,phone:x.phone,status:x.status,customerId:customer?customer.id:null,customerName:customer?customer.name:'',executed:/منفذ|completed|success/i.test(x.status)});
+  db.operations.push({id:'op-'+Date.now()+'-'+added,transactionId:x.transactionId||'',weekId,date:x.date,packageName:x.packageName,amount:x.amount,cost,salePrice:sale!==null?sale:x.amount,phone:x.phone,status:x.status,customerId:customer?customer.id:null,customerName:customer?customer.name:'',needsReview:owners.length!==1,reviewReason:owners.length===0?'رقم غير مرتبط بعميل':'الرقم مرتبط بأكثر من عميل',executed:/منفذ|completed|success/i.test(x.status)});
   existing.add(key);added++;
  }
  db.weeks.push(week);await save();pendingImport=null;$('importPreview').classList.add('hidden');$('fileStatus').textContent='تم اعتماد البيانات وحفظ السجل الأسبوعي.';
@@ -494,7 +495,7 @@ function restoreBackup(inp){const f=inp.files&&inp.files[0];if(!f)return;const r
 function backup(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.href=u;a.download='alsaree-backup.json';a.click();URL.revokeObjectURL(u)}
 
 function showPanel(id){document.querySelectorAll('main section').forEach(x=>x.classList.add('hidden'));$(id).classList.remove('hidden');document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));if(id==='bulk')renderBulk()}
-function balanceOf(c){const ps=new Set(customerPhones(c));const ops=db.operations.filter(o=>o.executed&&ps.has(normDigits(o.phone).replace(/\D/g,'')));return Number(c.previous||0)+ops.reduce((n,o)=>n+Number(o.salePrice??o.price??0),0)-Number(c.paid||0)}
+function balanceOf(c){const ps=new Set(customerPhones(c));const ops=db.operations.filter(o=>o.executed&&!o.needsReview&&(o.customerId?String(o.customerId)===String(c.id):ps.has(normDigits(o.phone).replace(/\D/g,''))));return Number(c.previous||0)+ops.reduce((n,o)=>n+Number(o.salePrice??o.price??0),0)-Number(c.paid||0)}
 let bulkShareQueue=[],bulkShareIndex=0,bulkCurrentId=null,bulkSelectedIds=[],bulkUnsentIds=JSON.parse(localStorage.getItem('alsaree_bulk_unsent')||'[]'),bulkSentIds=JSON.parse(localStorage.getItem('alsaree_bulk_sent')||'[]'),showUnsentList=false,showNeedsVerifyList=false;
 function saveBulkUnsent(){localStorage.setItem('alsaree_bulk_unsent',JSON.stringify(bulkUnsentIds));renderUnsentList()}
 function phoneNeedsVerification(c){const phones=customerPhones(c);return !phones.length||!phones.some(p=>p.length>=9&&p.length<=15)}
