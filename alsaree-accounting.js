@@ -120,13 +120,18 @@
   window.recordWeeklyPayment=async function(){
     const cid=$a('settleCustomer')?.value,amount=money($a('settleAmount')?.value),method=$a('settleMethod')?.value||'نقدي';
     const w=latestOpenWeek();
-    if(!w){alert('لا يوجد أسبوع مفتوح للتحصيل. استورد عمليات الأسبوع أولاً.');return;}
     const c=db.customers.find(x=>String(x.id)===String(cid));
     if(!c||amount<=0){alert('اختر العميل وأدخل مبلغ التحصيل.');return;}
     db.settlements=db.settlements||[];
-    db.settlements.push({id:'pay-'+Date.now(),weekId:w.id,customerId:c.id,amount,method,date:new Date().toISOString()});
-    if(c.creditBlocked&&outstandingFor(c,w).balance<=0)c.creditBlocked=false;
-    await save();$a('settleAmount').value='';renderAccountingDashboard();alert('تم تسجيل التحصيل على حساب '+c.name+'.');
+    if(w){
+      db.settlements.push({id:'pay-'+Date.now(),weekId:w.id,customerId:c.id,amount,method,date:new Date().toISOString()});
+      if(c.creditBlocked&&outstandingFor(c,w).balance<=0)c.creditBlocked=false;
+    }else{
+      if(Number(c.previous||0)<=0){alert('لا يوجد على هذا العميل رصيد سابق للتحصيل.');return;}
+      c.previous=Number(c.previous||0)-amount;c.creditBlocked=c.previous>0;
+      db.settlements.push({id:'pay-opening-'+Date.now(),weekId:'opening',customerId:c.id,amount,method,date:new Date().toISOString()});
+    }
+    await save();$a('settleAmount').value='';renderAccountingDashboard();renderCustomers();alert('تم تسجيل التحصيل على حساب '+c.name+'.');
   };
   window.closeCurrentWeek=async function(){
     const w=latestOpenWeek();if(!w){alert('لا يوجد أسبوع مفتوح للإقفال.');return;}
@@ -149,7 +154,12 @@
   window.renderAccountingDashboard=function(){
     const box=$a('accountingDashboard');if(!box)return;
     const w=latestOpenWeek();
-    if(!w){box.innerHTML='<div class="entry"><b>لا يوجد أسبوع مفتوح حالياً</b><p class="hint">استورد ملف عمليات A:G لبدء الجرد اليومي والأسبوعي.</p></div>';return;}
+    if(!w){
+      const debtors=(db.customers||[]).filter(c=>Number(c.previous||0)>0);
+      box.innerHTML='<div class="entry"><b>الأرصدة القديمة الموقوف عنها الآجل</b><p class="hint">الديون القديمة لا يسمح لها بالشراء الآجل. يمكن التحصيل منها، والشراء النقدي يبقى مسموحاً.</p><div class="table"><table><thead><tr><th>العميل</th><th>الرصيد القديم</th><th>السقف</th><th>الحالة</th></tr></thead><tbody>'+debtors.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+fmt(c.previous)+'</td><td>'+fmt(c.creditLimit||3000)+'</td><td>آجل موقوف</td></tr>').join('')+'</tbody></table></div></div>'+
+      '<div class="entry"><b>تسجيل تحصيل رصيد سابق</b><div class="grid" style="margin-top:8px"><div><label>العميل</label><select id="settleCustomer" class="field"><option value="">اختر العميل</option>'+db.customers.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')+'</select></div><div><label>المبلغ</label><input id="settleAmount" class="field" type="number" min="1" inputmode="decimal" placeholder="المبلغ المحصل"></div><div><label>طريقة التحصيل</label><select id="settleMethod" class="field"><option>نقدي</option><option>تحويل</option></select></div><div style="display:flex;align-items:end"><button class="btn green" style="width:100%" onclick="recordWeeklyPayment()">تسجيل التحصيل</button></div></div></div>'+
+      '<div class="entry"><b>بدء جرد جديد</b><p class="hint">ارفع ملف عمليات A:G لبدء الأسبوع. يبدأ الأسبوع من الجمعة وينتهي الخميس.</p></div>';return;
+    }
     const ops=weekOps(w),done=ops.filter(o=>o.executed),cost=done.reduce((n,o)=>n+Number(o.cost||0),0),sale=done.reduce((n,o)=>n+Number(o.salePrice||0),0),unpriced=done.filter(o=>!o.needsReview&&(o.salePrice==null||o.needsPrice)).length,unlinked=done.filter(o=>o.needsReview).length;
     const customers=db.customers.map(c=>{const v=outstandingFor(c,w);return {...c,...v,limit:Number(c.creditLimit||3000)}}).filter(c=>c.balance>0||c.sales>0).sort((a,b)=>b.balance-a.balance);
     const totalPaid=(db.settlements||[]).filter(p=>String(p.weekId)===String(w.id)).reduce((n,p)=>n+Number(p.amount||0),0),cashSales=done.filter(o=>o.saleMode==='cash'&&o.salePrice!=null).reduce((n,o)=>n+Number(o.salePrice||0),0);
