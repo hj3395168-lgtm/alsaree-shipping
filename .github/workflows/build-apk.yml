@@ -5,6 +5,7 @@ on:
     paths:
       - 'index.html'
       - 'alsaree-db.js'
+      - 'alsaree-accounting.js'
       - '.github/workflows/build-apk.yml'
 permissions:
   contents: write
@@ -26,6 +27,7 @@ jobs:
           mkdir -p android/app/src/main/assets android/app/src/main/java/com/alsaree/shipping
           cp index.html android/app/src/main/assets/index.html
           cp alsaree-db.js android/app/src/main/assets/alsaree-db.js
+          cp alsaree-accounting.js android/app/src/main/assets/alsaree-accounting.js
           cp /tmp/alsaree-deps/node_modules/xlsx/dist/xlsx.full.min.js android/app/src/main/assets/xlsx.full.min.js
       - name: Generate Android project
         run: |
@@ -187,7 +189,7 @@ jobs:
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: alsaree-shipping-android-13-apk
+          name: alsaree-telecom-android-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -196,7 +198,7 @@ jobs:
         with:
           tag_name: latest-apk
           name: السريع للشحن الفوري - Latest APK
-          body: السريع للاتصالات: شعار رسمي، صفحتان رئيسيتان، وتحسين استيراد Excel وربط العمليات بصاحب الرقم المستفيد.
+          body: السريع للاتصالات: محرك استيراد التكلفة من Excel، مطابقة صاحب الرقم المستفيد، متابعة السقوف والتحصيل، وإقفال أسبوعي بترحيل المديونية.
           files: android/app/build/outputs/apk/debug/app-debug.apk
           overwrite_files: true
           make_latest: true
