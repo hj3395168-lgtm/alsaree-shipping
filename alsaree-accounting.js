@@ -21,9 +21,9 @@
   function weekRange(rows){
     const dates=rows.map(x=>x.day).filter(Boolean).sort();
     if(!dates.length)return {start:'',end:''};
-    const fridayStart=value=>{const d=new Date(value+'T12:00:00');const shift=(d.getDay()-5+7)%7;d.setDate(d.getDate()-shift);return d.toISOString().slice(0,10);};
-    const thursdayEnd=value=>{const d=new Date(fridayStart(value)+'T12:00:00');d.setDate(d.getDate()+6);return d.toISOString().slice(0,10);};
-    return {start:fridayStart(dates[0]),end:thursdayEnd(dates[dates.length-1])};
+    const saturdayStart=value=>{const d=new Date(value+'T12:00:00');const shift=(d.getDay()-6+7)%7;d.setDate(d.getDate()-shift);return d.toISOString().slice(0,10);};
+    const fridayEnd=value=>{const d=new Date(saturdayStart(value)+'T12:00:00');d.setDate(d.getDate()+6);return d.toISOString().slice(0,10);};
+    return {start:saturdayStart(dates[0]),end:fridayEnd(dates[dates.length-1])};
   }
   function showSalesPreview(rows,fileName){
     pendingImport={rows,fileName,balances:[],customers:[],catalog:[],sourceType:'sales-cost'};
@@ -40,15 +40,18 @@
   window.importReport=async function(inp){
     const f=inp.files&&inp.files[0];if(!f)return;
     try{
-      $a('fileStatus').textContent='جارٍ قراءة ملف عمليات البيع A:G...';
+      $a('fileStatus').textContent='جارٍ قراءة ملف عمليات البيع A:E أو A:G...';
       if(!window.XLSX)throw new Error('قارئ Excel غير جاهز. أعد فتح التطبيق وحاول مرة أخرى.');
       let aoa;
       if(/\.csv$/i.test(f.name)){const txt=await f.text();aoa=txt.split(/\r?\n/).map(line=>line.split('\t').length>1?line.split('\t'):line.split(','));}
       else {const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});const sheet=wb.Sheets[wb.SheetNames[0]];aoa=XLSX.utils.sheet_to_json(sheet,{header:1,raw:false,defval:''});}
       const header=(aoa[0]||[]).map(x=>clean(x));
-      if(header.length<5||!header.some(x=>x.includes('التاريخ'))||!header.some(x=>x.includes('السعر'))||!header.some(x=>x.includes('الجوال')))throw new Error('الملف لا يطابق قالب العمليات المطلوب: A التاريخ، B البيان، C السعر/التكلفة، D رقم الجوال، E الحالة، F رقم العملية، G المستخدم.');
+      const hasDate=header.some(x=>/التاريخ|date/i.test(x));
+      const hasCost=header.some(x=>/التكلفة|تكلفة|السعر|المبلغ|cost|price/i.test(x));
+      const hasPhone=header.some(x=>/الجوال|الهاتف|رقم المستفيد|رقم التعبئة|رقم الهاتف|phone|mobile/i.test(x));
+      if(header.length<5||!hasDate||!hasCost||!hasPhone)throw new Error('تعذر تمييز عناوين الملف. المطلوب خمسة أعمدة على الأقل: A التاريخ، B البيان، C التكلفة/السعر، D رقم المستفيد، E الحالة. ويمكن إضافة F رقم العملية وG المستخدم.');
       const rows=parseSalesAoA(aoa);if(!rows.length)throw new Error('لم نعثر على عمليات بتاريخ صحيح.');
-      showSalesPreview(rows,f.name);$a('fileStatus').textContent='تمت قراءة الأعمدة A:G. راجع المعاينة قبل الاعتماد.';
+      showSalesPreview(rows,f.name);$a('fileStatus').textContent='تمت قراءة الأعمدة A:E (ويمكن وجود F:G). راجع المعاينة قبل الاعتماد.';
     }catch(e){$a('fileStatus').textContent='تعذر الاستيراد: '+e.message;alert(e.message);}
   };
   window.confirmImport=async function(){
@@ -158,7 +161,7 @@
       const debtors=(db.customers||[]).filter(c=>Number(c.previous||0)>0);
       box.innerHTML='<div class="entry"><b>الأرصدة القديمة الموقوف عنها الآجل</b><p class="hint">الديون القديمة لا يسمح لها بالشراء الآجل. يمكن التحصيل منها، والشراء النقدي يبقى مسموحاً.</p><div class="table"><table><thead><tr><th>العميل</th><th>الرصيد القديم</th><th>السقف</th><th>الحالة</th></tr></thead><tbody>'+debtors.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+fmt(c.previous)+'</td><td>'+fmt(c.creditLimit||3000)+'</td><td>آجل موقوف</td></tr>').join('')+'</tbody></table></div></div>'+
       '<div class="entry"><b>تسجيل تحصيل رصيد سابق</b><div class="grid" style="margin-top:8px"><div><label>العميل</label><select id="settleCustomer" class="field"><option value="">اختر العميل</option>'+db.customers.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')+'</select></div><div><label>المبلغ</label><input id="settleAmount" class="field" type="number" min="1" inputmode="decimal" placeholder="المبلغ المحصل"></div><div><label>طريقة التحصيل</label><select id="settleMethod" class="field"><option>نقدي</option><option>تحويل</option></select></div><div style="display:flex;align-items:end"><button class="btn green" style="width:100%" onclick="recordWeeklyPayment()">تسجيل التحصيل</button></div></div></div>'+
-      '<div class="entry"><b>بدء جرد جديد</b><p class="hint">ارفع ملف عمليات A:G لبدء الأسبوع. يبدأ الأسبوع من الجمعة وينتهي الخميس.</p></div>';return;
+      '<div class="entry"><b>بدء جرد جديد</b><p class="hint">ارفع ملف عمليات A:E أو A:G لبدء الأسبوع. يبدأ الأسبوع السبت وينتهي الجمعة.</p></div>';return;
     }
     const ops=weekOps(w),done=ops.filter(o=>o.executed),cost=done.reduce((n,o)=>n+Number(o.cost||0),0),sale=done.reduce((n,o)=>n+Number(o.salePrice||0),0),unpriced=done.filter(o=>!o.needsReview&&(o.salePrice==null||o.needsPrice)).length,unlinked=done.filter(o=>o.needsReview).length;
     const customers=db.customers.map(c=>{const v=outstandingFor(c,w);return {...c,...v,limit:Number(c.creditLimit||3000)}}).filter(c=>c.balance>0||c.sales>0).sort((a,b)=>b.balance-a.balance);
