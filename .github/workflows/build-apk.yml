@@ -202,7 +202,7 @@ jobs:
         with:
           tag_name: latest-apk
           name: السريع للشحن الفوري - Latest APK
-          body: السريع للاتصالات: محرك استيراد التكلفة من Excel، مطابقة صاحب الرقم المستفيد، متابعة السقوف والتحصيل، وإقفال أسبوعي بترحيل المديونية.
+          body: "السريع للاتصالات: محرك استيراد التكلفة من Excel، مطابقة صاحب الرقم المستفيد، متابعة السقوف والتحصيل، وإقفال أسبوعي بترحيل المديونية."
           files: android/app/build/outputs/apk/debug/app-debug.apk
           overwrite_files: true
           make_latest: true
