@@ -113,6 +113,7 @@
     if(!c||amount<=0){alert('اختر العميل وأدخل مبلغ التحصيل.');return;}
     db.settlements=db.settlements||[];
     db.settlements.push({id:'pay-'+Date.now(),weekId:w.id,customerId:c.id,amount,method,date:new Date().toISOString()});
+    if(c.creditBlocked&&outstandingFor(c,w).balance<=0)c.creditBlocked=false;
     await save();$a('settleAmount').value='';renderAccountingDashboard();alert('تم تسجيل التحصيل على حساب '+c.name+'.');
   };
   window.closeCurrentWeek=async function(){
@@ -123,7 +124,7 @@
     const entries=[];
     for(const c of db.customers){
       const v=outstandingFor(c,w);if(v.opening||v.sales||v.paid){
-        const balance=Math.max(0,v.balance);
+        const balance=v.balance;
         c.previous=balance;c.creditBlocked=balance>0;c.paid=0;c.lastClosedWeek=w.id;
         entries.push({customerId:c.id,name:c.name,opening:v.opening,sales:v.sales,paid:v.paid,closing:balance,creditBlocked:c.creditBlocked,creditLimit:Number(c.creditLimit||3000)});
       }
@@ -140,7 +141,7 @@
     const ops=weekOps(w),done=ops.filter(o=>o.executed),cost=done.reduce((n,o)=>n+Number(o.cost||0),0),sale=done.reduce((n,o)=>n+Number(o.salePrice||0),0),unpriced=done.filter(o=>!o.needsReview&&(o.salePrice==null||o.needsPrice)).length,unlinked=done.filter(o=>o.needsReview).length;
     const customers=db.customers.map(c=>{const v=outstandingFor(c,w);return {...c,...v,limit:Number(c.creditLimit||3000)}}).filter(c=>c.balance>0||c.sales>0).sort((a,b)=>b.balance-a.balance);
     const totalPaid=(db.settlements||[]).filter(p=>String(p.weekId)===String(w.id)).reduce((n,p)=>n+Number(p.amount||0),0),cashSales=done.filter(o=>o.saleMode==='cash'&&o.salePrice!=null).reduce((n,o)=>n+Number(o.salePrice||0),0);
-    const over=customers.filter(c=>c.balance>c.limit).length,blocked=customers.filter(c=>c.creditBlocked).length,today=new Date().toISOString().slice(0,10),todayOps=done.filter(o=>String(o.date).slice(0,10)===today),todayCost=todayOps.reduce((n,o)=>n+Number(o.cost||0),0),todaySale=todayOps.reduce((n,o)=>n+Number(o.salePrice||0),0);
+    const over=customers.filter(c=>c.balance>c.limit).length,blocked=customers.filter(c=>c.creditBlocked).length,today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),todayOps=done.filter(o=>String(o.date).slice(0,10)===today),todayCost=todayOps.reduce((n,o)=>n+Number(o.cost||0),0),todaySale=todayOps.reduce((n,o)=>n+Number(o.salePrice||0),0);
     box.innerHTML='<div class="entry"><div class="row"><b>الجرد الحالي</b><span class="hint">'+esc(w.start)+' إلى '+esc(w.end)+'</span></div><div class="summary"><div class="sum"><small>عمليات منفذة</small><b>'+done.length+'</b></div><div class="sum"><small>إجمالي التكلفة</small><b>'+fmt(cost)+'</b></div><div class="sum"><small>سعر البيع المسجل</small><b>'+fmt(sale)+'</b></div><div class="sum"><small>التحصيلات</small><b>'+fmt(totalPaid)+'</b></div><div class="sum"><small>تحتاج تسعير</small><b>'+unpriced+'</b></div><div class="sum"><small>تحتاج ربط</small><b>'+unlinked+'</b></div></div><p class="hint">عملاء موقوف عنهم الآجل: '+blocked+' · متجاوزون السقف: '+over+' · السقف الافتراضي لكل عميل: 3,000 ريال.</p></div>'+
       '<div class="entry"><b>ملخص الجرد اليومي · '+esc(today)+'</b><div class="summary"><div class="sum"><small>عمليات اليوم</small><b>'+todayOps.length+'</b></div><div class="sum"><small>تكلفة اليوم</small><b>'+fmt(todayCost)+'</b></div><div class="sum"><small>بيع اليوم المسجل</small><b>'+fmt(todaySale)+'</b></div></div></div>'+
       '<div class="entry"><b>تسجيل تحصيل أسبوعي</b><div class="grid" style="margin-top:8px"><div><label>العميل</label><select id="settleCustomer" class="field"><option value="">اختر العميل</option>'+db.customers.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')+'</select></div><div><label>المبلغ</label><input id="settleAmount" class="field" type="number" min="1" inputmode="decimal" placeholder="المبلغ المحصل"></div><div><label>طريقة التحصيل</label><select id="settleMethod" class="field"><option>نقدي</option><option>تحويل</option><option>جزئي</option></select></div><div style="display:flex;align-items:end"><button class="btn green" style="width:100%" onclick="recordWeeklyPayment()">تسجيل التحصيل</button></div></div></div>'+
