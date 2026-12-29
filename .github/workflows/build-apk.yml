@@ -18,9 +18,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+      - name: Install Gradle 8.9
+        run: |
+          wget -q https://services.gradle.org/distributions/gradle-8.9-bin.zip -O /tmp/gradle-8.9-bin.zip
+          sudo unzip -q /tmp/gradle-8.9-bin.zip -d /opt
+          echo "/opt/gradle-8.9/bin" >> "$GITHUB_PATH"
       - name: Bundle Excel reader for offline use
         run: |
           npm install --prefix /tmp/alsaree-deps xlsx@0.18.5
@@ -186,7 +188,9 @@ jobs:
           EOF
       - name: Build APK
         working-directory: android
-        run: gradle --no-daemon assembleDebug
+        run: |
+          gradle --version
+          gradle --no-daemon --stacktrace assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: alsaree-telecom-android-apk
