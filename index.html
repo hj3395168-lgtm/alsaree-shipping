@@ -308,17 +308,41 @@ function showCustomerPreview(rows,fileName){
 }
 async function importCustomersFile(inp){
  let f=inp.files&&inp.files[0];if(!f)return;
- try{$('customerFileStatus').textContent='جارٍ تحميل أداة قراءة Excel...';if(!await loadXlsx())throw new Error('تعذر تحميل أداة Excel. اتصل بالإنترنت أو استخدم خيار لصق البيانات.');let wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});if(wb.SheetNames.length<2)throw new Error('الملف لا يحتوي على ورقة ثانية (Sheet 2).');let aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[1]],{header:1,raw:false,defval:''});let rows=parseCustomerSheet(aoa);if(!rows.length)throw new Error('لم يتم التعرف على العملاء. يلزم وجود عناوين للاسم والهاتف أو الاسم في الصف 5 والرقم في الصف 7.');showCustomerPreview(rows,f.name+' · '+wb.SheetNames[1]);$('customerFileStatus').textContent='تمت قراءة الورقة الثانية بنجاح.'}
- catch(e){$('customerFileStatus').textContent='تعذر الاستيراد: '+e.message;alert(e.message)}
+ try{
+  $('customerFileStatus').textContent='جارٍ قراءة بيانات العملاء والأرصدة السابقة...';
+  if(!await loadXlsx())throw new Error('تعذر تحميل أداة Excel. اتصل بالإنترنت أو استخدم خيار لصق البيانات.');
+  let wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:false});
+  if(wb.SheetNames.length<2)throw new Error('الملف لا يحتوي على ورقة ثانية (Sheet 2).');
+  const read=n=>XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[n-1]],{header:1,raw:false,defval:''});
+  let rows=parseCustomerSheet(read(2));
+  if(!rows.length)throw new Error('لم يتم التعرف على العملاء. يلزم وجود الاسم في الصف 5 والرقم الأساسي في الصف 7.');
+  const balances=wb.SheetNames.length>=5?parsePreviousBalances(read(5)):[];
+  showCustomerPreview(rows,f.name+' · '+wb.SheetNames[1]);
+  pendingCustomers.balances=balances;
+  $('customerFileStatus').textContent='تمت قراءة '+rows.length+' عميل و'+balances.length+' رصيد سابق من الورقة الخامسة.';
+ }catch(e){$('customerFileStatus').textContent='تعذر الاستيراد: '+e.message;alert(e.message)}
 }
 function previewPastedCustomers(){let txt=$('pasteCustomers').value.trim();if(!txt){alert('الصق بيانات سجل العملاء أولاً');return}let rows=parseCustomerSheet(txt.split(/\\r?\\n/).map(x=>x.split('\\t')));if(!rows.length){alert('لم يتم التعرف على العملاء. انسخ صف العناوين مع البيانات.');return}showCustomerPreview(rows,'بيانات ملصقة من الورقة الثانية')}
 async function confirmCustomerImport(){
- if(!pendingCustomers)return;let added=0,updated=0;
- for(const x of pendingCustomers.rows){let c=db.customers.find(c=>(x.phone&&customerPhones(c).includes(x.phone))||c.name.trim().toLowerCase()===x.name.trim().toLowerCase());
-  if(c){c.name=x.name;if(x.phone)c.phone=x.phone;if(x.extra)c.extra=[c.extra,x.extra].filter(Boolean).join(',');if(x.code)c.code=x.code;if(x.kind)c.kind=x.kind;if(x.region)c.region=x.region;if(x.street)c.street=x.street;if(x.mall)c.mall=x.mall;if(x.storeSide)c.storeSide=x.storeSide;if(x.locationCode)c.locationCode=x.locationCode;updated++}
-  else{db.customers.push({id:'cust-'+Date.now()+'-'+added,code:x.code||db.customers.length+1,kind:x.kind||'1',storeSide:x.storeSide||'',locationCode:x.locationCode||'',region:x.region||'',street:x.street||'',name:x.name,mall:x.mall||'',phone:x.phone||'',extra:x.extra||'',messagingExtra:x.messagingExtra||'',previous:0,paid:0});added++}
+ if(!pendingCustomers)return;let added=0,updated=0,balancesUpdated=0,balancesUnmatched=0;
+ for(const x of pendingCustomers.rows){
+  let c=db.customers.find(c=>(x.phone&&customerPhones(c).includes(x.phone))||normalizeCustomerName(c.name)===normalizeCustomerName(x.name));
+  if(c){
+   c.name=x.name;if(x.phone)c.phone=x.phone;if(x.extra)c.extra=[c.extra,x.extra].filter(Boolean).join(',');
+   if(x.code)c.code=x.code;if(x.region)c.region=x.region;if(x.street)c.street=x.street;if(x.mall)c.mall=x.mall;
+   if(x.storeSide)c.storeSide=x.storeSide;if(x.locationCode)c.locationCode=x.locationCode;
+   c.creditLimit=Number(c.creditLimit||3000);updated++;
+  }else{
+   db.customers.push({id:'cust-'+Date.now()+'-'+added,code:x.code||db.customers.length+1,storeSide:x.storeSide||'',locationCode:x.locationCode||'',region:x.region||'',street:x.street||'',name:x.name,mall:x.mall||'',phone:x.phone||'',extra:x.extra||'',messagingExtra:'',creditLimit:3000,previous:0,paid:0,creditBlocked:false});added++;
+  }
  }
- await save();refresh();renderCustomers();pendingCustomers=null;$('customerImportPreview').classList.add('hidden');$('customerFileStatus').textContent='تم حفظ '+added+' عميل جديد وتحديث '+updated+' عميلاً موجوداً.';alert('اكتمل الاستيراد. الجديد: '+added+' · تم تحديث: '+updated+' · الأرصدة والسجلات الأسبوعية محفوظة.')
+ for(const b of (pendingCustomers.balances||[])){
+  const c=db.customers.find(c=>normalizeCustomerName(c.name)===normalizeCustomerName(b.name));
+  if(c){c.previous=Number(b.balance||0);c.creditBlocked=c.previous>0;c.creditLimit=Number(c.creditLimit||3000);balancesUpdated++}else balancesUnmatched++;
+ }
+ await save();refresh();renderCustomers();pendingCustomers=null;$('customerImportPreview').classList.add('hidden');
+ $('customerFileStatus').textContent='تم حفظ '+added+' عميل جديد وتحديث '+updated+' عميلاً، ومطابقة '+balancesUpdated+' رصيد سابق.';
+ alert('اكتمل الاستيراد. الجديد: '+added+' · تم تحديث: '+updated+' · أرصدة سابقة مطابقة: '+balancesUpdated+' · غير مطابقة: '+balancesUnmatched+'. الديون السابقة أُوقفت عنها المبيعات الآجلة.');
 }
 function cancelCustomerImport(){pendingCustomers=null;$('customerImportPreview').classList.add('hidden')}
 
