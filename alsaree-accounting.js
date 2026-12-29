@@ -55,7 +55,9 @@
     if(!pendingImport||pendingImport.sourceType!=='sales-cost')return;
     const start=$a('ws').value,end=$a('we').value;
     if(!start||!end||end<start){alert('حدد بداية الأسبوع ونهايته بصورة صحيحة.');return;}
-    const weekId='week-'+Date.now();
+    let week=latestOpenWeek();
+    if(week&&(String(week.start)!==String(start)||String(week.end)!==String(end))){alert('يوجد أسبوع مفتوح من '+week.start+' إلى '+week.end+'. أغلقه أولاً قبل بدء أسبوع جديد.');return;}
+    const weekId=week?week.id:'week-'+Date.now();
     const existing=new Set((db.operations||[]).map(o=>o.transactionId?'ID:'+o.transactionId:[o.date,o.packageName,o.cost,o.phone,o.status].join('|')));
     let added=0,duplicates=0,unlinked=0,failed=0;
     for(const x of pendingImport.rows){
@@ -67,8 +69,8 @@
       db.operations.push({id:'op-'+Date.now()+'-'+added,transactionId:x.transactionId||'',weekId,date:x.date,packageName:x.packageName,cost:x.cost,costPrice:x.cost,salePrice:null,phone:x.phone,status:x.status,operator:x.operator||'',customerId:m.customer?m.customer.id:null,customerName:m.customer?m.customer.name:'',needsReview:m.count!==1,reviewReason:m.count===0?'رقم المستفيد غير مرتبط بعميل':m.count>1?'رقم المستفيد مرتبط بأكثر من عميل':'',needsPrice:executed,saleMode:m.customer&&m.customer.creditBlocked?'cash':'credit',executed});
       existing.add(key);added++;
     }
-    const week={id:weekId,name:'الأسبوع '+((db.weeks||[]).length+1),start,end,file:pendingImport.fileName,createdAt:new Date().toISOString(),status:'بانتظار التسعير والمراجعة',operationCount:added,sourceType:'sales-cost'};
-    db.weeks.push(week);
+    if(week){week.file=[week.file,pendingImport.fileName].filter(Boolean).join(' + ');week.operationCount=weekOps(week).length+added;week.status='بانتظار التسعير والمراجعة';}
+    else {week={id:weekId,name:'الأسبوع '+((db.weeks||[]).length+1),start,end,file:pendingImport.fileName,createdAt:new Date().toISOString(),status:'بانتظار التسعير والمراجعة',operationCount:added,sourceType:'sales-cost'};db.weeks.push(week);}
     await save();pendingImport=null;$a('importPreview').classList.add('hidden');$a('fileStatus').textContent='تم استيراد '+added+' عملية تكلفة. لم تُحتسب التكلفة كسعر بيع.';
     renderWeeks();refresh();renderCustomers();renderAccountingDashboard();
     alert('تم الدمج: '+added+' عملية جديدة، '+duplicates+' مكررة، '+unlinked+' تحتاج ربط صاحب الرقم، '+failed+' غير منفذة. أدخل سعر البيع للعمليات المنفذة قبل اعتماد مديونياتها.');
