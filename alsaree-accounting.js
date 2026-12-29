@@ -61,17 +61,17 @@
     let week=latestOpenWeek();
     if(week&&(String(week.start)!==String(start)||String(week.end)!==String(end))){alert('يوجد أسبوع مفتوح من '+week.start+' إلى '+week.end+'. أغلقه أولاً قبل بدء أسبوع جديد.');return;}
     const weekId=week?week.id:'week-'+Date.now();
-    const existing=new Set((db.operations||[]).map(o=>o.transactionId?'ID:'+o.transactionId:[o.date,o.packageName,o.cost,o.phone,o.status].join('|')));
+    const existing=new Set((db.operations||[]).map(o=>o.transactionId?'ID:'+o.transactionId:(o.importKey||[o.date,o.packageName,o.cost,o.phone,o.status].join('|'))));
     let added=0,duplicates=0,unlinked=0,failed=0;
     for(const x of pendingImport.rows){
-      const key=x.transactionId?'ID:'+x.transactionId:[x.date,x.packageName,x.cost,x.phone,x.status].join('|');
+      const key=x.transactionId?'ID:'+x.transactionId:'FILE:'+pendingImport.fileName+'|ROW:'+x.row+'|'+[x.date,x.packageName,x.cost,x.phone,x.status].join('|');
       if(existing.has(key)){duplicates++;continue;}
       const beneficiaryMatch=matchOwner(x.phone),executed=/منفذ|نجاح|completed|success/i.test(x.status);
       if(!executed)failed++;
       // رقم التعبئة يعرّف المستفيد ومجموعة تسعيره فقط؛ لا يحدد صاحب الحساب.
       // كل عملية مستوردة تنتظر تحديد صاحب الطلب صراحةً.
       unlinked++;
-      db.operations.push({id:'op-'+Date.now()+'-'+added,transactionId:x.transactionId||'',weekId,date:x.date,packageName:x.packageName,cost:x.cost,costPrice:x.cost,salePrice:null,phone:x.phone,status:x.status,operator:x.operator||'',customerId:null,customerName:'',requesterCustomerId:null,beneficiaryCustomerId:beneficiaryMatch.customer?beneficiaryMatch.customer.id:null,beneficiaryName:beneficiaryMatch.customer?beneficiaryMatch.customer.name:'',beneficiaryKind:beneficiaryMatch.customer?beneficiaryMatch.customer.kind:'',needsReview:executed,reviewReason:executed?'يلزم تحديد صاحب الطلب؛ رقم التعبئة يحدد المستفيد فقط':'',needsPrice:executed,saleMode:'credit',executed});
+      db.operations.push({id:'op-'+Date.now()+'-'+added,transactionId:x.transactionId||'',importKey:key,sourceFile:pendingImport.fileName,sourceRow:x.row,weekId,date:x.date,packageName:x.packageName,cost:x.cost,costPrice:x.cost,salePrice:null,phone:x.phone,status:x.status,operator:x.operator||'',customerId:null,customerName:'',requesterCustomerId:null,beneficiaryCustomerId:beneficiaryMatch.customer?beneficiaryMatch.customer.id:null,beneficiaryName:beneficiaryMatch.customer?beneficiaryMatch.customer.name:'',beneficiaryKind:beneficiaryMatch.customer?beneficiaryMatch.customer.kind:'',needsReview:executed,reviewReason:executed?'يلزم تحديد صاحب الطلب؛ رقم التعبئة يحدد المستفيد فقط':'',needsPrice:executed,saleMode:'credit',executed});
       existing.add(key);added++;
     }
     if(week){week.file=[week.file,pendingImport.fileName].filter(Boolean).join(' + ');week.operationCount=weekOps(week).length;week.status='بانتظار التسعير والمراجعة';}
