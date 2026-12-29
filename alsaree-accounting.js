@@ -89,7 +89,7 @@
   window.linkOperationOwner=async function(id){
     const o=db.operations.find(x=>String(x.id)===String(id));if(!o)return;
     const cid=$a('owner-'+id)?.value,c=db.customers.find(x=>String(x.id)===String(cid));
-    if(!c){alert('اختر صاحب الرقم المستفيد.');return;}
+    if(!c){alert('اختر العميل الذي أرسل الطلب (صاحب الحساب).');return;}
     o.customerId=c.id;o.customerName=c.name;o.requesterCustomerId=c.id;o.needsReview=false;o.reviewReason='';
     const beneficiaryMatch=matchOwner(o.phone);
     o.beneficiaryCustomerId=beneficiaryMatch.customer?beneficiaryMatch.customer.id:null;
