@@ -313,8 +313,8 @@ function previewPastedCustomers(){let txt=$('pasteCustomers').value.trim();if(!t
 async function confirmCustomerImport(){
  if(!pendingCustomers)return;let added=0,updated=0;
  for(const x of pendingCustomers.rows){let c=db.customers.find(c=>(x.phone&&customerPhones(c).includes(x.phone))||c.name.trim().toLowerCase()===x.name.trim().toLowerCase());
-  if(c){c.name=x.name;if(x.phone)c.phone=x.phone;if(x.extra)c.extra=[c.extra,x.extra].filter(Boolean).join(',');if(x.code)c.code=x.code;if(x.kind)c.kind=x.kind;if(x.region)c.region=x.region;if(x.street)c.street=x.street;if(x.mall)c.mall=x.mall;updated++}
-  else{db.customers.push({id:'cust-'+Date.now()+'-'+added,code:x.code||db.customers.length+1,kind:x.kind||'1',region:x.region||'',street:x.street||'',name:x.name,mall:x.mall||'',phone:x.phone||'',extra:x.extra||'',previous:0,paid:0});added++}
+  if(c){c.name=x.name;if(x.phone)c.phone=x.phone;if(x.extra)c.extra=[c.extra,x.extra].filter(Boolean).join(',');if(x.code)c.code=x.code;if(x.kind)c.kind=x.kind;if(x.region)c.region=x.region;if(x.street)c.street=x.street;if(x.mall)c.mall=x.mall;if(x.storeSide)c.storeSide=x.storeSide;if(x.locationCode)c.locationCode=x.locationCode;updated++}
+  else{db.customers.push({id:'cust-'+Date.now()+'-'+added,code:x.code||db.customers.length+1,kind:x.kind||'1',storeSide:x.storeSide||'',locationCode:x.locationCode||'',region:x.region||'',street:x.street||'',name:x.name,mall:x.mall||'',phone:x.phone||'',extra:x.extra||'',messagingExtra:x.messagingExtra||'',previous:0,paid:0});added++}
  }
  await save();refresh();renderCustomers();pendingCustomers=null;$('customerImportPreview').classList.add('hidden');$('customerFileStatus').textContent='تم حفظ '+added+' عميل جديد وتحديث '+updated+' عميلاً موجوداً.';alert('اكتمل الاستيراد. الجديد: '+added+' · تم تحديث: '+updated+' · الأرصدة والسجلات الأسبوعية محفوظة.')
 }
@@ -452,8 +452,8 @@ async function confirmImport(){
  let addedCustomers=0,updatedCustomers=0,pricesAdded=0,balancesUpdated=0,balancesUnmatched=0;
  for(const x of (pendingImport.customers||[])){
   let c=db.customers.find(c=>(x.phone&&customerPhones(c).includes(x.phone))||normalizeCustomerName(c.name)===normalizeCustomerName(x.name));
-  if(c){c.name=x.name;if(x.phone)c.phone=x.phone;const old=customerPhones(c),incoming=[x.phone,...String(x.extra||'').split(/[,،;\s]+/)].map(phoneValue).filter(Boolean);c.extra=[...new Set([...old.filter(p=>p!==c.phone),...incoming.filter(p=>p!==c.phone)])].join(',');if(x.code)c.code=x.code;if(x.color)c.color=x.color;if(x.kind)c.kind=x.kind;if(x.region)c.region=x.region;if(x.street)c.street=x.street;if(x.mall)c.mall=x.mall;updatedCustomers++}
-  else{db.customers.push({id:'cust-'+Date.now()+'-'+addedCustomers,code:x.code||db.customers.length+1,color:x.color||x.code||'',kind:x.kind||'1',region:x.region||'',street:x.street||'',name:x.name,mall:x.mall||'',phone:x.phone||'',extra:x.extra||'',previous:0,paid:0});addedCustomers++}
+  if(c){c.name=x.name;if(x.phone)c.phone=x.phone;const old=customerPhones(c),incoming=[x.phone,...String(x.extra||'').split(/[,،;\s]+/)].map(phoneValue).filter(Boolean);c.extra=[...new Set([...old.filter(p=>p!==c.phone),...incoming.filter(p=>p!==c.phone)])].join(',');if(x.code)c.code=x.code;if(x.color)c.color=x.color;if(x.kind)c.kind=x.kind;if(x.region)c.region=x.region;if(x.street)c.street=x.street;if(x.mall)c.mall=x.mall;if(x.storeSide)c.storeSide=x.storeSide;if(x.locationCode)c.locationCode=x.locationCode;updatedCustomers++}
+  else{db.customers.push({id:'cust-'+Date.now()+'-'+addedCustomers,code:x.code||db.customers.length+1,color:x.color||x.code||'',kind:x.kind||'1',storeSide:x.storeSide||'',locationCode:x.locationCode||'',region:x.region||'',street:x.street||'',name:x.name,mall:x.mall||'',phone:x.phone||'',extra:x.extra||'',messagingExtra:x.messagingExtra||'',previous:0,paid:0});addedCustomers++}
  }
  for(const p of (pendingImport.catalog||[])){
   const key=p.aliases.map(a=>a.toLowerCase()).sort().join('|')+'|'+p.kind;
