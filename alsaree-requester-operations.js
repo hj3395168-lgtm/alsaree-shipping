@@ -2,7 +2,7 @@
 (function(){
  const $=id=>document.getElementById(id), esc=s=>typeof escapeHtml==='function'?escapeHtml(s):String(s??'');
  const digits=s=>String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g,'');
- const beneficiaryFor=phone=>{const p=digits(phone),matches=(db.customers||[]).filter(x=>typeof customerPhones==='function'?customerPhones(x).includes(p):[digits(x.phone),...(String(x.extra||'').split(/[,،;\\s]+/).map(digits))].includes(p));return matches.length===1?matches[0]:null;};
+ const beneficiaryFor=phone=>{const p=digits(phone),matches=(db.customers||[]).filter(x=>typeof customerPhones==='function'?customerPhones(x).includes(p):[digits(x.phone),...(String(x.extra||'').split(/[,،;\s]+/).map(digits))].includes(p));return matches.length===1?matches[0]:null;};
  const fmtMoney=n=>typeof fmt==='function'?fmt(n):String(n||0);
  function ownerTools(){
   const host=$('accountingDashboard'); if(!host||!window.db)return;
