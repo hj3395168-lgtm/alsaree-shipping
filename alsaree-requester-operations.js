@@ -38,7 +38,7 @@
  };
  window.saveRequesterOperation=async function(){
   const c=(db.customers||[]).find(x=>String(x.id)===String($('requesterCustomer')?.value));
-  const beneficiary=digits($('requesterBeneficiary')?.value),amount=Number(digits($('requesterAmount')?.value).replace(/,/g,''));
+  const beneficiary=digits($('requesterBeneficiary')?.value),amountRaw=String($('requesterAmount')?.value??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[,٬]/g,'').replace(/٫/g,'.'),amount=Number(amountRaw);
   const service=$('requesterService')?.value.trim(),date=$('requesterDate')?.value;
   if(!c){alert('اختر العميل المرسل صاحب الطلب.');return;}
   if(!beneficiary){alert('أدخل رقم الجوال المستفيد.');return;}
