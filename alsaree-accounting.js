@@ -20,7 +20,10 @@
   }
   function weekRange(rows){
     const dates=rows.map(x=>x.day).filter(Boolean).sort();
-    return dates.length?{start:dates[0],end:dates[dates.length-1]}:{start:'',end:''};
+    if(!dates.length)return {start:'',end:''};
+    const fridayStart=value=>{const d=new Date(value+'T12:00:00');const shift=(d.getDay()-5+7)%7;d.setDate(d.getDate()-shift);return d.toISOString().slice(0,10);};
+    const thursdayEnd=value=>{const d=new Date(fridayStart(value)+'T12:00:00');d.setDate(d.getDate()+6);return d.toISOString().slice(0,10);};
+    return {start:fridayStart(dates[0]),end:thursdayEnd(dates[dates.length-1])};
   }
   function showSalesPreview(rows,fileName){
     pendingImport={rows,fileName,balances:[],customers:[],catalog:[],sourceType:'sales-cost'};
