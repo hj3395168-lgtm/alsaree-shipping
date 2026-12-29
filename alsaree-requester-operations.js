@@ -2,6 +2,7 @@
 (function(){
  const $=id=>document.getElementById(id), esc=s=>typeof escapeHtml==='function'?escapeHtml(s):String(s??'');
  const digits=s=>String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g,'');
+ const beneficiaryFor=phone=>{const p=digits(phone),matches=(db.customers||[]).filter(x=>typeof customerPhones==='function'?customerPhones(x).includes(p):[digits(x.phone),...(String(x.extra||'').split(/[,،;\\s]+/).map(digits))].includes(p));return matches.length===1?matches[0]:null;};
  const fmtMoney=n=>typeof fmt==='function'?fmt(n):String(n||0);
  function ownerTools(){
   const host=$('accountingDashboard'); if(!host||!window.db)return;
@@ -29,6 +30,7 @@
   const cid=$('requester-'+id)?.value,c=(db.customers||[]).find(x=>String(x.id)===String(cid));
   if(!c){alert('اختر العميل الذي أرسل الطلب.');return;}
   o.customerId=c.id;o.customerName=c.name;o.requesterCustomerId=c.id;o.needsReview=false;o.reviewReason='';
+  const beneficiary=beneficiaryFor(o.phone);o.beneficiaryCustomerId=beneficiary?beneficiary.id:null;o.beneficiaryName=beneficiary?beneficiary.name:'';o.beneficiaryKind=beneficiary?beneficiary.kind:'';
   if($('savephone-'+id)?.checked&&o.phone){
    const all=[...(c.extra||'').split(/[,،;\s]+/),digits(o.phone)].map(digits).filter(Boolean);
    c.extra=[...new Set(all.filter(p=>p!==digits(c.phone)))].join(',');
@@ -46,7 +48,8 @@
   const dt=new Date(date);if(Number.isNaN(dt.getTime())){alert('تاريخ ووقت الطلب غير صحيح.');return;}
   const week=(db.weeks||[]).slice().reverse().find(w=>w.status!=='مقفل');
   if(!week){alert('ابدأ أسبوعاً وارفع ملف المبيعات أولاً قبل تسجيل العملية.');return;}
-  db.operations.push({id:'op-request-'+Date.now(),weekId:week.id,date:dt.toISOString(),packageName:service,cost:amount,costPrice:amount,salePrice:null,phone:beneficiary,status:'منفذ',executed:true,customerId:c.id,customerName:c.name,requesterCustomerId:c.id,needsReview:false,needsPrice:true,priceApproved:false,saleMode:'credit',source:'منفذ العمليات'});
+  const beneficiaryCustomer=beneficiaryFor(beneficiary);
+  db.operations.push({id:'op-request-'+Date.now(),weekId:week.id,date:dt.toISOString(),packageName:service,cost:amount,costPrice:amount,salePrice:null,phone:beneficiary,status:'منفذ',executed:true,customerId:c.id,customerName:c.name,requesterCustomerId:c.id,beneficiaryCustomerId:beneficiaryCustomer?beneficiaryCustomer.id:null,beneficiaryName:beneficiaryCustomer?beneficiaryCustomer.name:'',beneficiaryKind:beneficiaryCustomer?beneficiaryCustomer.kind:'',needsReview:false,needsPrice:true,priceApproved:false,saleMode:'credit',source:'منفذ العمليات'});
   const all=[...(c.extra||'').split(/[,،;\s]+/),beneficiary].map(digits).filter(Boolean);
   c.extra=[...new Set(all.filter(p=>p!==digits(c.phone)))].join(',');
   await save();$('requesterBeneficiary').value='';$('requesterAmount').value='';$('requesterService').value='';
