@@ -329,7 +329,7 @@ async function confirmCustomerImport(){
  for(const x of pendingCustomers.rows){
   let c=db.customers.find(c=>(x.phone&&customerPhones(c).includes(x.phone))||normalizeCustomerName(c.name)===normalizeCustomerName(x.name));
   if(c){
-   c.name=x.name;if(x.phone)c.phone=x.phone;if(x.extra)c.extra=[c.extra,x.extra].filter(Boolean).join(',');
+   c.name=x.name;const incomingExtras=String(x.extra||'').split(/[,،;\\s]+/).map(phoneValue).filter(Boolean);if(x.phone)c.phone=x.phone;c.extra=[...new Set([...String(c.extra||'').split(/[,،;\\s]+/).map(phoneValue).filter(p=>p&&p!==c.phone),...incomingExtras.filter(p=>p!==c.phone)])].join(',');
    if(x.code)c.code=x.code;if(x.region)c.region=x.region;if(x.street)c.street=x.street;if(x.mall)c.mall=x.mall;
    if(x.storeSide)c.storeSide=x.storeSide;if(x.locationCode)c.locationCode=x.locationCode;
    c.creditLimit=Number(c.creditLimit||3000);updated++;
