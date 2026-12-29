@@ -53,8 +53,8 @@ jobs:
                   applicationId 'com.alsaree.shipping'
                   minSdk 23
                   targetSdk 35
-                  versionCode 4
-                  versionName '2.2.0'
+                  versionCode 5
+                  versionName '2.3.0'
               }
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
@@ -196,7 +196,7 @@ jobs:
         with:
           tag_name: latest-apk
           name: السريع للشحن الفوري - Latest APK
-          body: Test APK for السريع للشحن الفوري with the refreshed 18-row invoice and four installment fields.
+          body: السريع للاتصالات: شعار رسمي، صفحتان رئيسيتان، وتحسين استيراد Excel وربط العمليات بصاحب الرقم المستفيد.
           files: android/app/build/outputs/apk/debug/app-debug.apk
           overwrite_files: true
           make_latest: true
