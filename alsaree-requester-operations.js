@@ -22,7 +22,7 @@
    '<p class="hint">سعر البيع غير محدد عند الحفظ؛ سيظهر لاحقاً في قائمة التسعير. لا تُضاف التكلفة إلى مديونية العميل.</p>'+
    '<div style="margin-top:14px"><b>العمليات المستوردة التي تنتظر تحديد صاحب الطلب ('+pending.length+')</b>'+
    (pending.length?'<div class="table"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>رقم المستفيد</th><th>التكلفة</th><th>صاحب الطلب</th><th>حفظ الرقم</th><th>ربط</th></tr></thead><tbody>'+
-   pending.map(o=>'<tr><td>'+esc(String(o.date||'').replace('T',' ').slice(0,16))+'</td><td>'+esc(o.packageName||'')+'</td><td>'+esc(o.phone||'')+'</td><td>'+fmtMoney(o.cost)+'</td><td><select id="requester-'+esc(o.id)+'" class="field"><option value="">اختر المرسل</option>'+customers.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')+'</select></td><td><input id="savephone-'+esc(o.id)+'" type="checkbox" checked aria-label="إضافة رقم المستفيد لقائمة العميل"></td><td><button class="btn light" onclick="linkToRequester(\''+esc(o.id)+'\')">ربط</button></td></tr>').join('')+
+   pending.map(o=>'<tr><td>'+esc(String(o.date||'').replace('T',' ').slice(0,16))+'</td><td>'+esc(o.packageName||'')+'</td><td>'+esc(o.phone||'')+'</td><td>'+fmtMoney(o.cost)+'</td><td><select id="requester-'+esc(o.id)+'" class="field"><option value="">اختر المرسل</option>'+customers.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')+'</select></td><td><input id="savephone-'+esc(o.id)+'" type="checkbox" aria-label="إضافة رقم المستفيد لقائمة العميل إذا كان تابعاً له إذا كان تابعاً له"></td><td><button class="btn light" onclick="linkToRequester(\''+esc(o.id)+'\')">ربط</button></td></tr>').join('')+
    '</tbody></table></div>':'<p class="hint">لا توجد عمليات غير مرتبطة حالياً.</p>')+'</div>';
  }
  window.linkToRequester=async function(id){
@@ -50,8 +50,7 @@
   if(!week){alert('ابدأ أسبوعاً وارفع ملف المبيعات أولاً قبل تسجيل العملية.');return;}
   const beneficiaryCustomer=beneficiaryFor(beneficiary);
   db.operations.push({id:'op-request-'+Date.now(),weekId:week.id,date:dt.toISOString(),packageName:service,cost:amount,costPrice:amount,salePrice:null,phone:beneficiary,status:'منفذ',executed:true,customerId:c.id,customerName:c.name,requesterCustomerId:c.id,beneficiaryCustomerId:beneficiaryCustomer?beneficiaryCustomer.id:null,beneficiaryName:beneficiaryCustomer?beneficiaryCustomer.name:'',beneficiaryKind:beneficiaryCustomer?beneficiaryCustomer.kind:'',needsReview:false,needsPrice:true,priceApproved:false,saleMode:'credit',source:'منفذ العمليات'});
-  const all=[...(c.extra||'').split(/[,،;\s]+/),beneficiary].map(digits).filter(Boolean);
-  c.extra=[...new Set(all.filter(p=>p!==digits(c.phone)))].join(',');
+  // لا نضيف رقم المستفيد إلى صاحب الطلب تلقائياً؛ فقد يكون الرقم لشخص آخر.
   await save();$('requesterBeneficiary').value='';$('requesterAmount').value='';$('requesterService').value='';
   renderAccountingDashboard();if(typeof renderCustomers==='function')renderCustomers();alert('تم حفظ العملية على حساب '+c.name+'، وحفظ رقم المستفيد ضمن أرقامه التابعة. التكلفة محفوظة منفصلة وسعر البيع ينتظر التسعير.');
  };
