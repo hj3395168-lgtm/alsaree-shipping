@@ -684,4 +684,4 @@ async function confirmImport(){
 function cancelImport(){pendingImport=null;$('importPreview').classList.add('hidden')}
 
 $('from').addEventListener('change',()=>{if(selected)choose(selected.id)});$('to').addEventListener('change',()=>{if(selected)choose(selected.id)});loadAppData().then(()=>{applyDisplaySettings();refresh();renderWeeks();renderCustomers();renderPriceList();if(!db.settings.onboardingDone){$('welcomeGate').style.display='block';}if(db.settings.pin&&!sessionStorage.getItem('alsaree-pin-ok')){const v=prompt('أدخل الرقم السري لفتح السريع للشحن');if(v!==db.settings.pin){document.body.innerHTML='<div style="padding:30px;text-align:center;font-family:Arial">التطبيق مقفل. أعد فتحه وأدخل الرقم السري الصحيح.</div>';return}sessionStorage.setItem('alsaree-pin-ok','1')}}).catch(e=>console.error(e));
-</script><script src="alsaree-accounting.js"></script></body></html>
+</script><script src="alsaree-accounting.js"></script><script src="alsaree-requester-operations.js"></script></body></html>
