@@ -89,7 +89,19 @@
     if(c.creditBlocked)o.saleMode='cash';
     await save();renderAccountingDashboard();
   };
-  window.saveOperationReview=async function(id){const o=db.operations.find(x=>String(x.id)===String(id));if(!o)return;const price=$a('sp-'+id)?.value,mode=$a('sm-'+id)?.value||'credit';if(price===''||price==null||!Number.isFinite(Number(digits(price)))||Number(digits(price))<0){alert('أدخل سعر بيع صحيحاً.');return;}o.salePrice=Number(digits(price));o.saleMode=mode;o.needsPrice=false;o.priceApproved=true;await save();renderAccountingDashboard();if(selected)choose(selected.id);};
+  window.saveOperationReview=async function(id){
+    const o=db.operations.find(x=>String(x.id)===String(id));if(!o)return;
+    const price=$a('sp-'+id)?.value,mode=$a('sm-'+id)?.value||'credit';
+    if(price===''||price==null||!Number.isFinite(Number(digits(price)))||Number(digits(price))<0){alert('أدخل سعر بيع صحيحاً.');return;}
+    const customer=db.customers.find(c=>String(c.id)===String(o.customerId)),w=latestOpenWeek(),sale=Number(digits(price));
+    if(mode==='credit'&&customer&&w){
+      const current=outstandingFor(customer,w).balance,limit=Number(customer.creditLimit||3000);
+      if(customer.creditBlocked&&current>0){alert('هذا العميل موقوف عنه البيع الآجل بسبب مديونية سابقة. يمكنك تسجيل العملية نقداً.');return;}
+      if(current+sale>limit){alert('العملية ستتجاوز السقف الائتماني ('+fmt(limit)+'). اختر البيع النقدي أو راجع التحصيل.');return;}
+    }
+    o.salePrice=sale;o.saleMode=mode;o.needsPrice=false;o.priceApproved=true;
+    await save();renderAccountingDashboard();if(selected)choose(selected.id);
+  };
   window.setOperationSalePrice=async function(id,value){
     const o=db.operations.find(x=>String(x.id)===String(id));if(!o)return;
     const v=digits(value).replace(/[,٬]/g,'');
